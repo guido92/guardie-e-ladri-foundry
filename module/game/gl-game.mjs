@@ -6,6 +6,7 @@ import { apply, newGame, EngineError } from "./engine.mjs";
 import { chatForEffect } from "./chat.mjs";
 import { ritratto } from "../data/arte.mjs";
 import { vistaPer } from "./vista.mjs";
+import { sincronizzaCompendioGreatGambit } from "./compendio-gg.mjs";
 
 // ---- cifratura dello stato completo (la chiave resta nel browser del Croupier) ----
 const CHIAVE = () => `${SYSTEM_ID}.chiave.${game.world.id}`;
@@ -59,6 +60,8 @@ const SOLO_GM = new Set([
   "faseColpo",
   "faseFuga",
   "daiJolly",
+  "fixerVisibilita",
+  "usaDiva",
 ]);
 
 /** Azioni che riguardano un Ladro preciso: le manda chi lo controlla. */
@@ -105,6 +108,7 @@ function allowed(action, st, user) {
     case "scasso":
       return carteUsabili(user, st, action.carte);
     case "allIn":
+    case "pianoRiserva":
       return true;
     default:
       return false;
@@ -171,6 +175,23 @@ export class GLGame {
       scope: "client",
       config: true,
       type: new foundry.data.fields.BooleanField({ initial: true }),
+    });
+    game.settings.register(SYSTEM_ID, "tabellePersonali", {
+      scope: "world",
+      config: false,
+      type: new foundry.data.fields.ArrayField(new foundry.data.fields.ObjectField(), { initial: [] }),
+    });
+    game.settings.register(SYSTEM_ID, "moduloGreatGambit", {
+      name: "Modulo opzionale: The Great Gambit",
+      hint: "Attiva l'avventura The Great Gambit (regole dedicate, 4 personaggi pre-fatti e compendi opzionali).",
+      scope: "world",
+      config: true,
+      type: new foundry.data.fields.BooleanField({ initial: false }),
+      onChange: (attivo) => {
+        if (game.user?.isGM) sincronizzaCompendioGreatGambit(!!attivo);
+        else ui.compendium?.render();
+        Hooks.callAll("glStateChanged", GLGame.state);
+      },
     });
   }
 

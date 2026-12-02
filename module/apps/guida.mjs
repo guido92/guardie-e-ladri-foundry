@@ -1,6 +1,8 @@
 /** Guida: come si usa il Tavolo, regole in sintesi, sicurezza e crediti. */
 import { arte, ritratto } from "../data/arte.mjs";
 import { CLASSI, GRADI, LISTINO, SCHEMA_POKER, VALORE_CARTE_POKER } from "../core/regole.mjs";
+import { EPILOGHI_GG, INFO_GG, PERSONAGGI_GG, presetGreatGambit } from "../data/great-gambit.mjs";
+import { SYSTEM_ID } from "../game/gl-game.mjs";
 import { cartaHTML } from "./carte-html.mjs";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -134,7 +136,45 @@ function crediti() {
     </div>`;
 }
 
-const RENDER = { intro, tavolo, regole, poker, classi, sicurezza, crediti };
+function greatGambit() {
+  const gg = presetGreatGambit();
+  const lav = gg.lavoretti
+    .map((l) => `<tr><td><strong>${l.nome}</strong><div class="gl-g-mini">${l.descrizione}</div></td><td>${gg.gradi[l.grado]?.nome ?? l.grado}</td><td>${l.vantaggio}</td></tr>`)
+    .join("");
+  const fix = Object.values(gg.listino)
+    .map((v) => `<tr><td><strong>${v.nome}</strong><div class="gl-g-mini">${v.descrizione}</div></td><td>${v.costoTesto}</td><td>${v.vantaggio}</td></tr>`)
+    .join("");
+  const pgs = PERSONAGGI_GG.map(
+    (p) => `<div class="gl-g-classe"><img src="${ritratto(p.classe)}" alt=""/><div><h3 class="gl-g-banner">${p.name}</h3><p><strong>Classe:</strong> ${CLASSI[p.classe].nome} · <strong>Ricercato:</strong> ${p.ricercato ? "Sì" : "No"}</p><p class="gl-g-mini">${p.perche}</p></div></div>`,
+  ).join("");
+  const gmOnly = game.user?.isGM
+    ? `<h2 class="gl-g-banner">Riservato al Croupier</h2>
+       <p class="gl-g-nota"><strong>Il Segreto:</strong> ${INFO_GG.segreto}</p>
+       <p class="gl-g-nota"><strong>${INFO_GG.plotTwist.titolo}</strong> ${INFO_GG.plotTwist.testo}</p>
+       <ul>${Object.values(EPILOGHI_GG).map((e) => `<li><strong>${e.titolo}:</strong> ${e.testo}</li>`).join("")}</ul>`
+    : "";
+  return `
+    <div class="gl-g-hero"><img src="${arte("great-gambit")}" alt="The Great Gambit"/>
+      <div>
+        <h2 class="gl-g-banner">${INFO_GG.titolo}</h2>
+        <p class="gl-g-lead">${INFO_GG.sottotitolo}</p>
+        <p>${INFO_GG.introduzione}</p>
+        <p><strong>Contesto:</strong> ${INFO_GG.contesto}</p>
+        <p class="gl-g-mini">Avventura di ${INFO_GG.autori} · Illustrazioni di ${INFO_GG.illustrazioni} · Grafica di ${INFO_GG.grafica} · ${INFO_GG.editore}.</p>
+      </div>
+    </div>
+    <h2 class="gl-g-banner">Fase 1 · I 9 Lavoretti</h2>
+    <p>Due giorni di preparazione: ogni Ladro può partecipare a <strong>1 Lavoretto di gruppo</strong> oppure a <strong>2 in solitaria</strong>.</p>
+    <table class="gl-g-tab"><thead><tr><th>Lavoretto</th><th>Grado</th><th>Vantaggio Tattico</th></tr></thead><tbody>${lav}</tbody></table>
+    <h2 class="gl-g-banner">Il Fixer · ${INFO_GG.fixer.nome}</h2>
+    <p>${INFO_GG.fixer.intro}</p>
+    <table class="gl-g-tab"><thead><tr><th>Articolo</th><th>Costo</th><th>Vantaggio</th></tr></thead><tbody>${fix}</tbody></table>
+    <h2 class="gl-g-banner">Personaggi Pre-fatti</h2>
+    ${pgs}
+    ${gmOnly}`;
+}
+
+const RENDER = { intro, tavolo, regole, poker, classi, sicurezza, crediti, greatGambit };
 
 export class GLGuida extends ApplicationV2 {
   static instance = null;
@@ -164,8 +204,11 @@ export class GLGuida extends ApplicationV2 {
   async _renderHTML() {
     const div = document.createElement("div");
     div.className = "gl-g-root";
-    const tabs = PAGINE.map(([k, t]) => `<button type="button" data-action="pagina" data-pagina="${k}" class="${k === this.pagina ? "is-active" : ""}">${t}</button>`).join("");
-    div.innerHTML = `<nav class="gl-g-tabs">${tabs}</nav><article class="gl-g-pagina gl-g-${this.pagina}">${RENDER[this.pagina]()}</article>`;
+    const ggAttivo = !!game.settings?.get(SYSTEM_ID, "moduloGreatGambit") || this.pagina === "greatGambit";
+    const pagine = ggAttivo ? [...PAGINE, ["greatGambit", "The Great Gambit"]] : PAGINE;
+    const tabs = pagine.map(([k, t]) => `<button type="button" data-action="pagina" data-pagina="${k}" class="${k === this.pagina ? "is-active" : ""}">${t}</button>`).join("");
+    const fn = RENDER[this.pagina] ?? intro;
+    div.innerHTML = `<nav class="gl-g-tabs">${tabs}</nav><article class="gl-g-pagina gl-g-${this.pagina}">${fn()}</article>`;
     return div;
   }
 

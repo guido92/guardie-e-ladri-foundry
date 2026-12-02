@@ -275,3 +275,25 @@
 .gl-g-val.is-figura { background: #111; color: #fff; border-color: #111; }
 .gl-g-val.is-asso { background: #c8211e; color: #fff; border-color: #c8211e; }
 .gl-g-sep { font-weight: 700; opacity: 0.5; }
+
+/* ---- The Great Gambit & Tabelle personali ---- */
+.gl-gg-banner { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; background: #121419; border: 2px solid #c8211e; border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+.gl-gg-banner img { width: 100%; border-radius: 4px; border: 2px solid #111; }
+.gl-lav-list { margin: 4px 0; padding-left: 18px; font-size: 12px; }
+.gl-lav-list li.gl-lav-fatto { text-decoration: line-through; opacity: 0.55; }
+tr.gl-nascosto { opacity: 0.65; background: rgba(192, 57, 43, 0.08); }
+.gl-epi-gg { max-width: 640px; background: rgba(0, 0, 0, 0.45); padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+
+.gl-tabelle-editor .window-content { padding: 0; background: var(--gl-panel); color: var(--gl-ink); }
+.gl-te-root { display: grid; grid-template-columns: 230px 1fr; height: 100%; }
+.gl-te-side { background: var(--gl-panel-2); border-right: 1px solid var(--gl-line); padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.gl-te-list { display: flex; flex-direction: column; gap: 4px; }
+.gl-te-item { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--gl-line); background: #14171c; }
+.gl-te-item.is-active { border-color: var(--gl-gold); background: #262115; }
+.gl-te-item a { color: var(--gl-ink); text-decoration: none; cursor: pointer; display: block; }
+.gl-te-main { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.gl-te-tabs { display: flex; gap: 4px; border-bottom: 2px solid #c8211e; }
+.gl-te-tabs button { background: #1d2128; color: var(--gl-ink); border: 1px solid var(--gl-line); border-bottom: none; border-radius: 6px 6px 0 0; padding: 5px 12px; }
+.gl-te-tabs button.is-active { background: #c8211e; border-color: #c8211e; color: #fff; }
+.gl-te-body input[type="text"], .gl-te-body input[type="number"], .gl-te-body select { background: #0f1115; color: var(--gl-ink); border: 1px solid #485160; width: 100%; }
+.gl-te-main input[type="text"] { background: #0f1115; color: var(--gl-ink); border: 1px solid #485160; }

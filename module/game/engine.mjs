@@ -19,16 +19,27 @@ import {
 } from "../core/carte.mjs";
 import {
   CLASSI,
-  GRADI,
-  LISTINO,
-  ACCESSI,
-  SCASSI,
-  costoAccesso,
-  guardieAccesso,
-  costoScasso,
-  guardieScasso,
   CARTE_PER_GUARDIA,
 } from "../core/regole.mjs";
+import {
+  presetBase,
+  normalizzaTabelle,
+  beneficiAttivi,
+  soddisfaRequisito,
+  costoAccessoDaTabelle,
+  guardieAccessoDaTabelle,
+  costoScassoDaTabelle,
+  guardieScassoDaTabelle,
+} from "../core/tabelle.mjs";
+import { presetGreatGambit, EPILOGHI_GG } from "../data/great-gambit.mjs";
+
+const BASE_TABELLE = presetBase();
+const tabelleDi = (s) => s.tabelle ?? BASE_TABELLE;
+const gradiDi = (s) => tabelleDi(s).gradi;
+const lavorettiDi = (s) => tabelleDi(s).lavoretti ?? [];
+const listinoDi = (s) => tabelleDi(s).listino;
+const accessiDi = (s) => tabelleDi(s).accessi;
+const scassiDi = (s) => tabelleDi(s).scassi;
 
 export class EngineError extends Error {}
 const fail = (msg) => {
@@ -65,10 +76,13 @@ export function newGame(config = {}) {
   let b, c;
   [b, seed] = mescola(mazzo("b"), seed);
   [c, seed] = mescola(mazzo("c"), seed);
+  const opzioni = { semi: false, fixerElimina: false, allIn: true, greatGambit: false, ...(config.opzioni ?? {}) };
+  const tabelle = config.tabelle ? normalizzaTabelle(config.tabelle) : opzioni.greatGambit ? normalizzaTabelle(presetGreatGambit()) : null;
   const state = {
     versione: 1,
     rng: seed,
-    opzioni: { semi: false, fixerElimina: false, allIn: true, ...(config.opzioni ?? {}) },
+    opzioni,
+    tabelle,
     fase: "setup",
     mazzi: { b: { pesca: b, scarti: [] }, c: { pesca: c, scarti: [] } },
     jolly: [...JOLLY],
@@ -81,15 +95,19 @@ export function newGame(config = {}) {
       ricercato: !!l.ricercato,
       mano: [],
       lavoretto: false,
+      lavorettiSolo: 0,
+      lavorettoGruppo: false,
       pentito: false,
       mostra: true,
       jollyFasi: [],
       coppiaPronta: l.classe !== "gangster",
     })),
     acquisti: [],
+    vantaggi: [],
+    vantaggiPartecipanti: {},
     confronto: null,
     bottino: null,
-    colpo: { accesso: null, scasso: null, diversivo: [], guardie: 0 },
+    colpo: { accesso: null, scasso: null, diversivo: [], guardie: 0, riduzioniUsate: [], divaUsata: false, pianoRiservaUsato: false },
     mazzetto: [],
     bottinoFinale: null,
     esito: null,
@@ -233,7 +251,7 @@ function carteGiocate(cf) {
 
 function avanzaLavoretto(s, effects) {
   const cf = s.confronto;
-  const g = GRADI[cf.grado];
+  const g = gradiDi(s)[cf.grado];
   if (cf.round === 1) {
     if (cf.step === "flop") {
       const [c4] = pesca(s, "b", 1, effects);
@@ -334,14 +352,37 @@ function risolvi(s, effects) {
 
 function chiudiLavoretto(s, effects, esito) {
   const cf = s.confronto;
+  const g = gradiDi(s)[cf.grado];
   scarta(s, cf.tavolo);
   scarta(s, carteGiocate(cf));
   scarta(s, cf.croupierGioca ?? []);
   scarta(s, cf.croupierMano ?? []);
-  for (const id of cf.partecipanti) ladro(s, id).lavoretto = true;
-  s.storico.push({ grado: cf.grado, partecipanti: cf.partecipanti, esito, rilancio: cf.round === 2 });
+  for (const id of cf.partecipanti) {
+    const l = ladro(s, id);
+    if (s.opzioni.greatGambit) {
+      if (cf.partecipanti.length === 1) l.lavorettiSolo = (l.lavorettiSolo ?? 0) + 1;
+      else l.lavorettoGruppo = true;
+      l.lavoretto = !!l.lavorettoGruppo || (l.lavorettiSolo ?? 0) >= 2;
+    } else {
+      l.lavoretto = true;
+    }
+  }
+  if (cf.lavorettoId && (esito === "successo" || esito === "successo con rilancio")) {
+    s.vantaggi ??= [];
+    s.vantaggiPartecipanti ??= {};
+    if (!s.vantaggi.includes(cf.lavorettoId)) {
+      s.vantaggi.push(cf.lavorettoId);
+      s.vantaggiPartecipanti[cf.lavorettoId] = [...cf.attivi];
+      const lv = lavorettiDi(s).find((x) => x.id === cf.lavorettoId);
+      effects.push({
+        tipo: "vantaggio",
+        testo: `Vantaggio tattico sbloccato: ${lv?.nome ?? cf.lavorettoId}${lv?.vantaggio ? ` (${lv.vantaggio})` : ""}!`,
+      });
+    }
+  }
+  s.storico.push({ grado: cf.grado, lavorettoId: cf.lavorettoId ?? null, partecipanti: cf.partecipanti, esito, rilancio: cf.round === 2 });
   s.confronto = null;
-  effects.push({ tipo: "fine-lavoretto", testo: `Il Lavoretto ${GRADI[cf.grado].nome} è concluso (${esito}).` });
+  effects.push({ tipo: "fine-lavoretto", testo: `Il Lavoretto ${g.nome} è concluso (${esito}).` });
 }
 
 function chiudiFuga(s, esito, effects) {
@@ -360,14 +401,20 @@ function chiudiFuga(s, esito, effects) {
     penaDura: "All-in fallito: la pena sarà dura!",
     pentiti: "Tutti i Ladri si sono ritirati: arrestati, ma con uno sconto di pena per aver collaborato.",
   };
-  s.esito = { tipo: esito, testo: testi[esito], pentiti: s.ladri.filter((l) => l.pentito).map((l) => l.id) };
-  effects.push({ tipo: "epilogo", esito, testo: testi[esito] });
+  const gg = s.opzioni.greatGambit ? EPILOGHI_GG[esito] : null;
+  s.esito = {
+    tipo: esito,
+    testo: testi[esito],
+    ...(gg ? { titoloGG: gg.titolo, testoGG: gg.testo } : {}),
+    pentiti: s.ladri.filter((l) => l.pentito).map((l) => l.id),
+  };
+  effects.push({ tipo: "epilogo", esito, testo: gg ? `${gg.titolo} — ${gg.testo}` : testi[esito] });
 }
 
 /** Il Lavoretto ha avuto successo: si incassa il Bottino (con Bonus se era un Rilancio). */
 function incassa(s, effects) {
   const cf = s.confronto;
-  const g = GRADI[cf.grado];
+  const g = gradiDi(s)[cf.grado];
   scarta(s, carteGiocate(cf));
   cf.giocate = {};
   const parti = [g.bottino];
@@ -406,12 +453,39 @@ function allerta(s, n, effects, perche) {
     effects.push({ tipo: "guardie", testo: `${perche}: nessuna Guardia Allertata.` });
     return;
   }
-  s.colpo.guardie += n;
-  const carte = pesca(s, "c", n * CARTE_PER_GUARDIA, effects);
+  s.colpo.riduzioniUsate ??= [];
+  const riduzioni = [];
+  for (const id of s.vantaggi ?? []) {
+    const lv = lavorettiDi(s).find((x) => x.id === id);
+    if (lv?.effetto === "riduciGuardia" && !s.colpo.riduzioniUsate.includes(`v:${id}`)) {
+      riduzioni.push({ k: `v:${id}`, nome: lv.nome });
+    }
+  }
+  const listino = listinoDi(s);
+  for (const k of s.acquisti ?? []) {
+    if (listino[k]?.effetto === "riduciGuardia" && !s.colpo.riduzioniUsate.includes(`a:${k}`)) {
+      riduzioni.push({ k: `a:${k}`, nome: listino[k].nome });
+    }
+  }
+  const usate = riduzioni.slice(0, n);
+  for (const r of usate) s.colpo.riduzioniUsate.push(r.k);
+  const effettive = Math.max(0, n - usate.length);
+  if (usate.length) {
+    effects.push({
+      tipo: "guardie",
+      testo: `${perche}: ${usate.map((u) => u.nome).join(" + ")} ${usate.length === 1 ? "annulla 1 Guardia Allertata" : `annullano ${usate.length} Guardie Allertate`}.`,
+    });
+  }
+  if (effettive <= 0) {
+    if (!usate.length) effects.push({ tipo: "guardie", testo: `${perche}: nessuna Guardia Allertata.` });
+    return;
+  }
+  s.colpo.guardie += effettive;
+  const carte = pesca(s, "c", effettive * CARTE_PER_GUARDIA, effects);
   s.mazzetto.push(...carte);
   effects.push({
     tipo: "guardie",
-    testo: `${perche}: ${n} Guardi${n === 1 ? "a Allertata" : "e Allertate"}. Il Croupier aggiunge ${carte.length} Carte al Mazzetto delle Guardie (${s.mazzetto.length}).`,
+    testo: `${perche}: ${effettive} Guardi${effettive === 1 ? "a Allertata" : "e Allertate"}. Il Croupier aggiunge ${carte.length} Carte al Mazzetto delle Guardie (${s.mazzetto.length}).`,
   });
 }
 
@@ -478,20 +552,32 @@ const AZIONI = {
   lavorettoInizia(s, a, effects) {
     if (s.fase !== "lavoretti") fail("I Lavoretti si fanno nella Fase 1, prima del Fixer.");
     if (s.confronto || s.bottino) fail("C'è già un Confronto in corso.");
-    if (!GRADI[a.grado]) fail("Grado di Rischio sconosciuto.");
+    const lv = a.lavorettoId ? lavorettiDi(s).find((x) => x.id === a.lavorettoId) : null;
+    if (a.lavorettoId && !lv) fail("Lavoretto sconosciuto nella tabella.");
+    if (lv && s.vantaggi?.includes(lv.id)) fail(`Il vantaggio "${lv.nome}" è già stato ottenuto.`);
+    const gradoKey = a.grado || lv?.grado;
+    const g = gradiDi(s)[gradoKey] ?? fail("Grado di Rischio sconosciuto.");
     const p = [...new Set(a.partecipanti ?? [])];
     if (p.length < 1 || p.length > 2) fail("Un Lavoretto si fa da soli o in coppia.");
     for (const id of p) {
       const l = ladro(s, id);
-      if (l.lavoretto) fail(`${l.nome} ha già fatto il suo Lavoretto.`);
+      if (s.opzioni.greatGambit) {
+        if (p.length === 1 && (l.lavorettoGruppo || (l.lavorettiSolo ?? 0) >= 2))
+          fail(`${l.nome} ha già completato i suoi Lavoretti (1 di gruppo oppure 2 in solitaria).`);
+        if (p.length === 2 && (l.lavorettoGruppo || (l.lavorettiSolo ?? 0) > 0))
+          fail(`${l.nome} non può partecipare a un Lavoretto di gruppo dopo averne iniziato uno in solitaria o aver già fatto il suo di gruppo.`);
+      } else if (l.lavoretto) {
+        fail(`${l.nome} ha già fatto il suo Lavoretto.`);
+      }
     }
     if (p.length === 1 && ladro(s, p[0]).mano.length < 2) fail("Da soli servono almeno 2 Carte in mano.");
     if (p.length === 2 && p.some((id) => !ladro(s, id).mano.length)) fail("In coppia serve almeno 1 Carta a testa.");
+    const desc = a.descrizione || lv?.nome || "";
     effects.push({
       tipo: "lavoretto",
-      testo: `Lavoretto ${GRADI[a.grado].nome}${a.descrizione ? ` (${a.descrizione})` : ""}: ${p.map((id) => ladro(s, id).nome).join(" e ")}.`,
+      testo: `Lavoretto ${g.nome}${desc ? ` (${desc})` : ""}: ${p.map((id) => ladro(s, id).nome).join(" e ")}.`,
     });
-    nuovoConfronto(s, "lavoretto", { grado: a.grado, partecipanti: p, attivi: [...p], descrizione: a.descrizione ?? "" }, effects);
+    nuovoConfronto(s, "lavoretto", { grado: gradoKey, lavorettoId: lv?.id ?? null, partecipanti: p, attivi: [...p], descrizione: desc }, effects);
   },
 
   decidi(s, a, effects) {
@@ -556,8 +642,10 @@ const AZIONI = {
     if (cf.tipo === "fuga") {
       if (cf.giocate.banda) fail("La Banda ha già scelto le sue 2 Carte.");
       if (carte.length !== 2) fail("La Banda gioca 2 Carte.");
+      const prop = carte.map((c) => proprietario(s, c)?.id ?? null);
       togliDalleMani(s, carte);
       cf.giocate.banda = carte;
+      cf.giocateBandaProprietari = prop;
       effects.push({ tipo: "info", testo: "La Banda posa 2 Carte coperte sul tavolo." });
     } else {
       if (cf.round !== 1) fail("Durante il Rilancio le Carte restano quelle già giocate.");
@@ -631,7 +719,7 @@ const AZIONI = {
     }
     if (cf.attivi.every((id) => cf.voti[id] === "rilancia")) {
       // Rilancio: le Carte giocate restano scoperte a terra, il tavolo torna nel Mazzo
-      const g = GRADI[cf.grado];
+      const g = gradiDi(s)[cf.grado];
       rimetti(s, cf.tavolo);
       mescolaMazzo(s, "b");
       rimetti(s, cf.croupierGioca);
@@ -720,6 +808,15 @@ const AZIONI = {
     if (s.confronto || s.bottino) fail("Prima chiudete il Lavoretto in corso.");
     s.fase = "fixer";
     effects.push({ tipo: "fase", testo: "Al termine della giornata di malaffare la Banda incontra il Fixer." });
+    for (const id of s.vantaggi ?? []) {
+      const lv = lavorettiDi(s).find((x) => x.id === id);
+      if (lv?.effetto === "jollyFixer" && s.jolly.length) {
+        const destId = s.vantaggiPartecipanti?.[id]?.[0];
+        const dest = s.ladri.find((l) => l.id === destId) ?? s.ladri[0];
+        dest.mano.push(s.jolly.shift());
+        effects.push({ tipo: "jolly", testo: `${lv.nome}: ${dest.nome} riceve 1 Jolly al termine dei Lavoretti.` });
+      }
+    }
     if (totaleCarte(s) < 2) {
       const nuovi = s.ladri.filter((l) => !l.ricercato);
       for (const l of nuovi) {
@@ -735,7 +832,7 @@ const AZIONI = {
 
   compra(s, a, effects) {
     if (s.fase !== "fixer") fail("Si compra dal Fixer solo durante l'incontro.");
-    const voce = LISTINO[a.oggetto] ?? fail("Il Fixer non ha questo articolo.");
+    const voce = listinoDi(s)[a.oggetto] ?? fail("Il Fixer non ha questo articolo.");
     if (s.acquisti.includes(a.oggetto)) fail(`La Banda ha già ${voce.nome}.`);
     const carte = paga(s, a.gratis ? [] : voce.costo, a.gratis ? [] : a.carte, voce.nome);
     if (carte.length) {
@@ -751,17 +848,34 @@ const AZIONI = {
       tipo: "acquisto",
       testo: `La Banda compra ${voce.nome}${carte.length ? ` pagando ${elenco(carte)}` : a.gratis ? " (il Fixer chiude un occhio)" : ""}.`,
     });
-    if (voce.jolly) {
-      const dest = s.ladri.find((l) => l.id === a.destinatario) ?? s.ladri[0];
-      if (s.jolly.length) {
-        dest.mano.push(s.jolly.shift());
-        effects.push({ tipo: "jolly", testo: `${dest.nome} riceve 1 Jolly.` });
-      } else effects.push({ tipo: "info", testo: "Non ci sono più Jolly da assegnare." });
+    if (voce.jolly || voce.effetto === "jolly") {
+      const jollyLavoretti = (s.vantaggi ?? []).filter((id) => {
+        const eff = lavorettiDi(s).find((x) => x.id === id)?.effetto;
+        return eff === "jollyFixer" || eff === "jollyColpo";
+      }).length;
+      if (voce.jollyCapLavoretti && jollyLavoretti >= voce.jollyCapLavoretti) {
+        effects.push({
+          tipo: "info",
+          testo: `Limite di ${voce.jollyCapLavoretti} Jolly guadagnati nei Lavoretti già raggiunto: ${voce.nome} non assegna un Jolly aggiuntivo.`,
+        });
+      } else {
+        const dest = s.ladri.find((l) => l.id === a.destinatario) ?? s.ladri[0];
+        if (s.jolly.length) {
+          dest.mano.push(s.jolly.shift());
+          effects.push({ tipo: "jolly", testo: `${dest.nome} riceve 1 Jolly.` });
+        } else effects.push({ tipo: "info", testo: "Non ci sono più Jolly da assegnare." });
+      }
     }
-    if (a.oggetto === "documenti") {
+    if (a.oggetto === "documenti" || voce.effetto === "annullaRicercato") {
       for (const l of s.ladri) l.ricercato = false;
-      effects.push({ tipo: "info", testo: "Con i Documenti falsi nessuno è più Ricercato." });
+      effects.push({ tipo: "info", testo: `Con ${voce.nome} nessuno è più Ricercato.` });
     }
+  },
+
+  fixerVisibilita(s, a) {
+    s.tabelle ??= presetBase();
+    const voce = s.tabelle.listino[a.oggetto] ?? fail("Articolo sconosciuto nel listino del Fixer.");
+    voce.nascosto = !!a.nascosto;
   },
 
   /** Il Croupier premia l'interpretazione con un Jolly (max 1 per Ladro per Fase). */
@@ -782,18 +896,41 @@ const AZIONI = {
     if (s.fase !== "fixer") fail("Il Grande Colpo viene dopo l'incontro col Fixer.");
     s.fase = "colpo";
     effects.push({ tipo: "fase", testo: "Fase 2 - Il Grande Colpo. Il Croupier descrive lo stabile dov'è custodito il Bottino Finale." });
+    for (const id of s.vantaggi ?? []) {
+      const lv = lavorettiDi(s).find((x) => x.id === id);
+      if (lv?.effetto === "jollyColpo" && s.jolly.length) {
+        const destId = s.vantaggiPartecipanti?.[id]?.[0];
+        const dest = s.ladri.find((l) => l.id === destId) ?? s.ladri[0];
+        dest.mano.push(s.jolly.shift());
+        effects.push({ tipo: "jolly", testo: `${lv.nome}: ${dest.nome} riceve 1 Jolly all'inizio del Grande Colpo.` });
+      }
+    }
   },
 
   accesso(s, a, effects) {
     if (s.fase !== "colpo") fail("L'Accesso fa parte del Grande Colpo.");
     if (s.colpo.accesso) fail("La Banda è già dentro.");
-    const voce = ACCESSI[a.tipo] ?? fail("Tipo di ingresso sconosciuto.");
-    if (voce.richiede && !s.acquisti.includes(voce.richiede)) fail(`${voce.nome} richiede la ${LISTINO[voce.richiede].nome}.`);
-    const carte = paga(s, costoAccesso(a.tipo, s.acquisti), a.carte ?? [], voce.nome);
+    const t = tabelleDi(s);
+    const voce = accessiDi(s)[a.tipo] ?? fail("Tipo di ingresso sconosciuto.");
+    if (!soddisfaRequisito(voce, t, s.acquisti, s.vantaggi)) {
+      const reqNome = listinoDi(s)[voce.richiede]?.nome ?? lavorettiDi(s).find((x) => x.id === voce.richiede)?.nome ?? "un requisito";
+      fail(`${voce.nome} richiede ${reqNome}.`);
+    }
+    const carte = paga(s, costoAccessoDaTabelle(t, a.tipo, s.acquisti, s.vantaggi), a.carte ?? [], voce.nome);
     scarta(s, carte);
     s.colpo.accesso = a.tipo;
     effects.push({ tipo: "colpo", testo: `${voce.nome}${carte.length ? ` (pagato con ${elenco(carte)})` : ""}.` });
-    allerta(s, guardieAccesso(a.tipo, { nLadri: s.ladri.length, nRicercati: nRicercati(s), acquisti: s.acquisti }), effects, "Accesso");
+    allerta(
+      s,
+      guardieAccessoDaTabelle(t, a.tipo, {
+        nLadri: s.ladri.length,
+        nRicercati: nRicercati(s),
+        acquisti: s.acquisti,
+        vantaggi: s.vantaggi,
+      }),
+      effects,
+      "Accesso",
+    );
   },
 
   diversivo(s, a, effects) {
@@ -807,7 +944,8 @@ const AZIONI = {
     const [persa] = scartaACaso(s, mano, 1);
     togliDalleMani(s, [persa], l.id);
     scarta(s, [persa]);
-    const via = scartaACaso(s, s.mazzetto, s.colpo.guardie);
+    const quante = s.opzioni.greatGambit ? 1 : s.colpo.guardie;
+    const via = scartaACaso(s, s.mazzetto, quante);
     scarta(s, via);
     effects.push({
       tipo: "colpo",
@@ -815,24 +953,42 @@ const AZIONI = {
     });
   },
 
+  usaDiva(s, a, effects) {
+    if (s.fase !== "colpo" || !s.colpo.accesso || s.colpo.scasso) fail("Il diversivo della Diva si attiva dopo l'Accesso e prima dello Scasso.");
+    if (s.colpo.divaUsata) fail("Il diversivo extra della Diva è già stato usato.");
+    const ben = beneficiAttivi(tabelleDi(s), s.acquisti, s.vantaggi);
+    if (!ben.has("diversivoExtra2")) fail("Serve il Vantaggio Tattico de La Diva Distratta.");
+    if (!s.mazzetto.length) fail("Non ci sono Carte nel Mazzetto delle Guardie.");
+    const via = scartaACaso(s, s.mazzetto, 2);
+    scarta(s, via);
+    s.colpo.divaUsata = true;
+    effects.push({
+      tipo: "colpo",
+      testo: `La Diva Distratta crea un diversivo: il Croupier scarta ${via.length} Carte extra dal Mazzetto delle Guardie (ne restano ${s.mazzetto.length}).`,
+    });
+  },
+
   scasso(s, a, effects) {
     if (s.fase !== "colpo" || !s.colpo.accesso) fail("Lo Scasso viene dopo l'Accesso.");
     if (s.colpo.scasso) fail("Lo Scasso è già stato tentato.");
-    const voce = SCASSI[a.tipo] ?? fail("Approccio sconosciuto.");
-    if (voce.richiede && !s.acquisti.includes(voce.richiede)) fail(`L'approccio ${voce.nome} richiede ${LISTINO[voce.richiede].nome}.`);
+    const t = tabelleDi(s);
+    const voce = scassiDi(s)[a.tipo] ?? fail("Approccio sconosciuto.");
+    if (!soddisfaRequisito(voce, t, s.acquisti, s.vantaggi)) {
+      const reqNome = listinoDi(s)[voce.richiede]?.nome ?? "un equipaggiamento";
+      fail(`L'approccio ${voce.nome} richiede ${reqNome}.`);
+    }
     const intellettuale = haClasse(s, "intellettuale");
-    const carte = a.tipo === "nessuno" ? [] : paga(s, costoScasso(a.tipo, { intellettuale }), a.carte ?? [], `Lo Scasso ${voce.nome}`);
+    const carte = voce.bottinoFinale ? paga(s, costoScassoDaTabelle(t, a.tipo, { intellettuale }), a.carte ?? [], `Lo Scasso ${voce.nome}`) : [];
     scarta(s, carte);
     s.colpo.scasso = a.tipo;
-    s.bottinoFinale = a.tipo !== "nessuno";
+    s.bottinoFinale = !!voce.bottinoFinale;
     effects.push({
       tipo: "colpo",
-      testo:
-        a.tipo === "nessuno"
-          ? "La Banda non riesce a forzare la cassaforte: si fugge a mani vuote!"
-          : `Scasso ${voce.nome}${carte.length ? ` (pagato con ${elenco(carte)})` : ""}: il Bottino Finale è della Banda!`,
+      testo: !voce.bottinoFinale
+        ? "La Banda non riesce a forzare la cassaforte: si fugge a mani vuote!"
+        : `Scasso ${voce.nome}${carte.length ? ` (pagato con ${elenco(carte)})` : ""}: il Bottino Finale è della Banda!`,
     });
-    allerta(s, guardieScasso(a.tipo, { nLadri: s.ladri.length, nRicercati: nRicercati(s), intellettuale }), effects, "Scasso");
+    allerta(s, guardieScassoDaTabelle(t, a.tipo, { nLadri: s.ladri.length, nRicercati: nRicercati(s), intellettuale }), effects, "Scasso");
   },
 
   // --- Grande Fuga ------------------------------------------------------------
@@ -845,10 +1001,23 @@ const AZIONI = {
       l.mano.push(...c);
       effects.push({ tipo: "info", testo: `${l.nome} (Meccanico, Versatile) pesca una Carta.` });
     }
+    const ben = beneficiAttivi(tabelleDi(s), s.acquisti, s.vantaggi);
     const n = s.ladri.length;
-    s.mazzetto.push(...pesca(s, "c", n, effects));
-    effects.push({ tipo: "guardie", testo: `Il Croupier aggiunge ${n} Carte al Mazzetto delle Guardie (${s.mazzetto.length}).` });
-    if (s.acquisti.includes("auto")) {
+    if (ben.has("noRinforziFuga")) {
+      effects.push({ tipo: "guardie", testo: "Linee Mute: le Guardie non possono chiamare rinforzi (nessuna Carta aggiunta al Mazzetto)." });
+    } else {
+      s.mazzetto.push(...pesca(s, "c", n, effects));
+      effects.push({ tipo: "guardie", testo: `Il Croupier aggiunge ${n} Carte al Mazzetto delle Guardie (${s.mazzetto.length}).` });
+    }
+    if (s.opzioni.greatGambit) {
+      const extra = pesca(s, "c", 4, effects);
+      s.mazzetto.push(...extra);
+      effects.push({
+        tipo: "guardie",
+        testo: `Plot Twist — Ospiti Inattesi! Arrivano gli uomini di Moretti: il Croupier aggiunge ${extra.length} Carte extra al Mazzetto delle Guardie (${s.mazzetto.length}).`,
+      });
+    }
+    if (ben.has("autoFuga")) {
       const via = scartaACaso(s, s.mazzetto, n);
       scarta(s, via);
       effects.push({ tipo: "guardie", testo: `L'Auto da corsa semina ${via.length} Guardie: restano ${s.mazzetto.length} Carte nel Mazzetto.` });
@@ -864,9 +1033,42 @@ const AZIONI = {
     nuovoConfronto(s, "fuga", { partecipanti: s.ladri.map((l) => l.id), attivi: s.ladri.map((l) => l.id) }, effects);
   },
 
+  pianoRiserva(s, a, effects) {
+    const cf = s.confronto ?? fail("Nessun Confronto in corso.");
+    if (s.fase !== "fuga" || cf.tipo !== "fuga" || cf.step !== "river" || cf.scoperte)
+      fail("Il Piano di Riserva si attiva nella Fuga dopo la rivelazione delle 5 Carte sul tavolo.");
+    if (s.colpo.pianoRiservaUsato) fail("Il Piano di Riserva è già stato usato.");
+    const ben = beneficiAttivi(tabelleDi(s), s.acquisti, s.vantaggi);
+    if (!ben.has("pianoRiserva")) fail("Serve il Piano di Riserva acquistato dal Fixer.");
+    if (cf.giocate.banda?.length) {
+      const props = cf.giocateBandaProprietari ?? [];
+      cf.giocate.banda.forEach((c, idx) => {
+        const dest = s.ladri.find((l) => l.id === props[idx]) ?? s.ladri[0];
+        dest.mano.push(c);
+      });
+      delete cf.giocate.banda;
+      delete cf.giocateBandaProprietari;
+    }
+    if (cf.croupierGioca?.length) {
+      s.mazzetto.push(...cf.croupierGioca);
+      cf.croupierGioca = null;
+    }
+    rimetti(s, cf.tavolo);
+    mescolaMazzo(s, "b");
+    cf.tavolo = pesca(s, "b", 5, effects);
+    s.colpo.pianoRiservaUsato = true;
+    effects.push({
+      tipo: "tavolo",
+      testo: `Piano di Riserva! Le 5 Carte sul tavolo vengono rimescolate e sostituite: ${elenco(cf.tavolo)}.`,
+      carte: cf.tavolo,
+    });
+  },
+
   allIn(s, a, effects) {
     const cf = s.confronto ?? fail("Nessun Confronto in corso.");
     if (!s.opzioni.allIn) fail("La regola dell'All-in non è attiva.");
+    if (s.opzioni.greatGambit && !beneficiAttivi(tabelleDi(s), s.acquisti, s.vantaggi).has("sbloccaAllIn"))
+      fail("In The Great Gambit l'All-in richiede di aver scoperto Il Passaggio Segreto.");
     if (cf.tipo !== "fuga" || cf.step !== "esito" || cf.esito !== "fallimento" || cf.round === "allin") fail("L'All-in si tenta dopo un Fallimento nella Fuga.");
     if (!cf.attivi.length) fail("Non ci sono Ladri rimasti.");
     s.bottinoFinale = false;

@@ -4,6 +4,8 @@ import { GLGame, SYSTEM_ID } from "./game/gl-game.mjs";
 import { GLTavolo } from "./apps/tavolo.mjs";
 import * as carte from "./core/carte.mjs";
 import { GLGuida } from "./apps/guida.mjs";
+import { GLTabelleEditor } from "./apps/tabelle-editor.mjs";
+import { COLL_AVV, COLL_PG, sincronizzaCompendioGreatGambit } from "./game/compendio-gg.mjs";
 import { arte, ritratto } from "./data/arte.mjs";
 
 Hooks.once("init", () => {
@@ -27,6 +29,7 @@ Hooks.once("init", () => {
     dispatch: (a) => GLGame.dispatch(a),
     openTable: () => GLTavolo.open(),
     openGuida: (p) => GLGuida.open(p),
+    openTabelle: (id) => GLTabelleEditor.open(id),
   };
   game.keybindings.register(SYSTEM_ID, "openTable", {
     name: "Apri il Tavolo",
@@ -45,7 +48,19 @@ Hooks.once("ready", () => {
   Hooks.on("createActor", () => GLTavolo.onState());
   Hooks.on("userConnected", () => GLTavolo.onState());
   if (game.settings.get(SYSTEM_ID, "apriTavolo")) GLTavolo.open();
-  if (game.user.isGM) preparaScena();
+  if (game.user.isGM) {
+    preparaScena();
+    if (game.settings.get(SYSTEM_ID, "moduloGreatGambit")) sincronizzaCompendioGreatGambit(true);
+  }
+});
+
+Hooks.on("renderCompendiumDirectory", (app, html) => {
+  if (game.settings.get(SYSTEM_ID, "moduloGreatGambit")) return;
+  const root = html instanceof HTMLElement ? html : html[0];
+  if (!root) return;
+  for (const id of [COLL_PG, COLL_AVV]) {
+    root.querySelectorAll(`[data-pack="${id}"]`).forEach((el) => el.remove());
+  }
 });
 
 /** Una scena con l'illustrazione del manuale, così dietro al Tavolo non resta lo sfondo di Foundry. */

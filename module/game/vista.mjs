@@ -35,6 +35,10 @@ export function vistaPer(st, { comandati = [], banda = false } = {}) {
       const vede = scoperte || miei.has(k) || (k === "banda" && banda) || (banda && !!lk?.mostra);
       if (!vede) cf.giocate[k] = copri(cf.giocate[k]);
     }
+    delete cf.giocateBandaProprietari;
+  }
+  if (v.tabelle?.listino) {
+    v.tabelle.listino = Object.fromEntries(Object.entries(v.tabelle.listino).filter(([, item]) => !item.nascosto));
   }
   v.rng = 0;
   v.vista = true;

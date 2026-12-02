@@ -7,6 +7,7 @@ const TITOLI = {
   inizio: "Nuova partita",
   fase: "Fase di gioco",
   lavoretto: "Lavoretto",
+  vantaggio: "Vantaggio tattico",
   esito: "Confronto",
   bottino: "Bottino",
   acquisto: "Fixer",
