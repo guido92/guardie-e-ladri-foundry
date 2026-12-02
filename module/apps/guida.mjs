@@ -3,6 +3,7 @@ import { arte, ritratto } from "../data/arte.mjs";
 import { CLASSI, GRADI, LISTINO, SCHEMA_POKER, VALORE_CARTE_POKER } from "../core/regole.mjs";
 import { EPILOGHI_GG, INFO_GG, PERSONAGGI_GG, presetGreatGambit } from "../data/great-gambit.mjs";
 import { SYSTEM_ID } from "../game/gl-game.mjs";
+import { GLBugReport } from "./bug-report.mjs";
 import { cartaHTML } from "./carte-html.mjs";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -184,7 +185,7 @@ export class GLGuida extends ApplicationV2 {
     classes: ["guardie-e-ladri", "gl-guida"],
     window: { title: "Guardie & Ladri — Guida, regole e crediti", icon: "fa-solid fa-book-open", resizable: true },
     position: { width: 860, height: 760 },
-    actions: { pagina: GLGuida.#onPagina },
+    actions: { pagina: GLGuida.#onPagina, bugReport: GLGuida.#onBugReport },
   };
 
   pagina = "intro";
@@ -207,8 +208,9 @@ export class GLGuida extends ApplicationV2 {
     const ggAttivo = !!game.settings?.get(SYSTEM_ID, "moduloGreatGambit") || this.pagina === "greatGambit";
     const pagine = ggAttivo ? [...PAGINE, ["greatGambit", "The Great Gambit"]] : PAGINE;
     const tabs = pagine.map(([k, t]) => `<button type="button" data-action="pagina" data-pagina="${k}" class="${k === this.pagina ? "is-active" : ""}">${t}</button>`).join("");
+    const bugBtn = `<button type="button" data-action="bugReport" class="gl-g-bug-btn" title="Invia bug report o feedback nel Brain / via email"><i class="fa-solid fa-bug"></i> Segnala bug</button>`;
     const fn = RENDER[this.pagina] ?? intro;
-    div.innerHTML = `<nav class="gl-g-tabs">${tabs}</nav><article class="gl-g-pagina gl-g-${this.pagina}">${fn()}</article>`;
+    div.innerHTML = `<nav class="gl-g-tabs">${tabs}${bugBtn}</nav><article class="gl-g-pagina gl-g-${this.pagina}">${fn()}</article>`;
     return div;
   }
 
@@ -219,5 +221,9 @@ export class GLGuida extends ApplicationV2 {
   static #onPagina(event, target) {
     this.pagina = target.dataset.pagina;
     this.render();
+  }
+
+  static #onBugReport() {
+    GLBugReport.open();
   }
 }

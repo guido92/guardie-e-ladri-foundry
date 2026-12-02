@@ -16,6 +16,7 @@ import {
 import { arte, ritratto, ARTE_FASE } from "../data/arte.mjs";
 import { INFO_GG, presetGreatGambit } from "../data/great-gambit.mjs";
 import { GLGuida } from "./guida.mjs";
+import { GLBugReport } from "./bug-report.mjs";
 import { GLTabelleEditor } from "./tabelle-editor.mjs";
 import { importaPersonaggiGreatGambit } from "../game/compendio-gg.mjs";
 import { COMBINAZIONI, migliorCoppia, migliorMano, etichetta, parse, isJolly, trovaCombinazione } from "../core/carte.mjs";
@@ -214,7 +215,7 @@ export class GLTavolo extends ApplicationV2 {
   }
 
   #logo() {
-    return `<div class="gl-hero-intro"><img class="gl-cover" src="${arte("copertina")}" alt=""/><div><img class="gl-logo-img" src="${arte("logo")}" alt="Guardie & Ladri"/><p>Un GDR crime a carte da Poker di Atropo Kelevra e Valentino Sergi.</p><button type="button" data-action="cmd" data-cmd="guida"><i class="fa-solid fa-book-open"></i> Guida, regole e crediti</button></div></div>`;
+    return `<div class="gl-hero-intro"><img class="gl-cover" src="${arte("copertina")}" alt=""/><div><img class="gl-logo-img" src="${arte("logo")}" alt="Guardie & Ladri"/><p>Un GDR crime a carte da Poker di Atropo Kelevra e Valentino Sergi.</p><div class="gl-row"><button type="button" data-action="cmd" data-cmd="guida"><i class="fa-solid fa-book-open"></i> Guida, regole e crediti</button><button type="button" data-action="cmd" data-cmd="bugReport"><i class="fa-solid fa-bug"></i> Segnala bug</button></div></div></div>`;
   }
 
   // ---- partita in corso -----------------------------------------------------
@@ -424,7 +425,7 @@ export class GLTavolo extends ApplicationV2 {
     const selez = this.sel.size
       ? `<div class="gl-selezione">Selezionate: ${[...this.sel].map(etichetta).join(", ")} <a data-action="cmd" data-cmd="deseleziona">annulla</a>${this.#suggerimentoMano(st)}</div>`
       : `<div class="gl-selezione gl-vuoto">Clicca le Carte per selezionarle.</div>`;
-    return `<h3 class="gl-h3">La Banda <span class="gl-h3-links"><a class="gl-guida-link" data-action="cmd" data-cmd="guidaPoker" title="Regole del Poker: combinazioni e valore carte"><i class="fa-solid fa-diamond"></i> Poker</a><a class="gl-guida-link" data-action="cmd" data-cmd="guida" title="Guida, regole e crediti"><i class="fa-solid fa-book-open"></i></a></span></h3>${selez}${righe}`;
+    return `<h3 class="gl-h3">La Banda <span class="gl-h3-links"><a class="gl-guida-link" data-action="cmd" data-cmd="guidaPoker" title="Regole del Poker: combinazioni e valore carte"><i class="fa-solid fa-diamond"></i> Poker</a><a class="gl-guida-link" data-action="cmd" data-cmd="guida" title="Guida, regole e crediti"><i class="fa-solid fa-book-open"></i></a><a class="gl-guida-link" data-action="cmd" data-cmd="bugReport" title="Segnala bug o feedback (Brain / email)"><i class="fa-solid fa-bug"></i> Bug</a></span></h3>${selez}${righe}`;
   }
 
   #suggerimentoMano(st) {
@@ -752,6 +753,8 @@ export class GLTavolo extends ApplicationV2 {
         return GLGuida.open("poker");
       case "guidaGG":
         return GLGuida.open("greatGambit");
+      case "bugReport":
+        return GLBugReport.open();
       case "deseleziona":
         this.sel.clear();
         return this.render();

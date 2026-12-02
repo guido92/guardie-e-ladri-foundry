@@ -4,6 +4,7 @@ import { GLGame, SYSTEM_ID } from "./game/gl-game.mjs";
 import { GLTavolo } from "./apps/tavolo.mjs";
 import * as carte from "./core/carte.mjs";
 import { GLGuida } from "./apps/guida.mjs";
+import { GLBugReport } from "./apps/bug-report.mjs";
 import { GLTabelleEditor } from "./apps/tabelle-editor.mjs";
 import { COLL_AVV, COLL_PG, sincronizzaCompendioGreatGambit } from "./game/compendio-gg.mjs";
 import { arte, ritratto } from "./data/arte.mjs";
@@ -30,6 +31,7 @@ Hooks.once("init", () => {
     openTable: () => GLTavolo.open(),
     openGuida: (p) => GLGuida.open(p),
     openTabelle: (id) => GLTabelleEditor.open(id),
+    openBugReport: () => GLBugReport.open(),
   };
   game.keybindings.register(SYSTEM_ID, "openTable", {
     name: "Apri il Tavolo",

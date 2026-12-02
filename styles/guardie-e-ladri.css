@@ -297,3 +297,22 @@ tr.gl-nascosto { opacity: 0.65; background: rgba(192, 57, 43, 0.08); }
 .gl-te-tabs button.is-active { background: #c8211e; border-color: #c8211e; color: #fff; }
 .gl-te-body input[type="text"], .gl-te-body input[type="number"], .gl-te-body select { background: #0f1115; color: var(--gl-ink); border: 1px solid #485160; width: 100%; }
 .gl-te-main input[type="text"] { background: #0f1115; color: var(--gl-ink); border: 1px solid #485160; }
+
+/* ---- Bug Report integrato (GLBugReport) ---- */
+.gl-g-bug-btn { margin-left: auto; background: #c8211e !important; color: #fff !important; border-color: #111 !important; }
+.gl-bug-report .window-content { padding: 0; background: var(--gl-panel); color: var(--gl-ink); }
+.gl-bug-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 100%; }
+.gl-bug-body label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #ddd; }
+.gl-bug-body label.gl-check { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
+.gl-bug-body input[type="text"], .gl-bug-body select, .gl-bug-body textarea {
+  background: #0f1115; color: var(--gl-ink); border: 1px solid #485160; border-radius: 5px; padding: 6px 8px; font: inherit;
+}
+.gl-bug-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gl-bug-diag { background: #14171c; border: 1px solid var(--gl-line); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+.gl-bug-diag summary { cursor: pointer; font-weight: 600; color: var(--gl-gold); }
+.gl-bug-diag table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 11.5px; }
+.gl-bug-diag td { padding: 2px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); vertical-align: top; }
+.gl-bug-status { padding: 8px 10px; border-radius: 6px; font-size: 13px; border-left: 4px solid #111; }
+.gl-bug-status.is-ok { background: rgba(46, 160, 67, 0.16); border-left-color: #2ea043; color: #b7f5c4; }
+.gl-bug-status.is-err { background: rgba(200, 33, 30, 0.18); border-left-color: #ff6b5e; color: #ffd4cf; }
+.gl-bug-actions { flex-wrap: wrap; gap: 8px; }
