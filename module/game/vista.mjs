@@ -31,7 +31,8 @@ export function vistaPer(st, { comandati = [], banda = false } = {}) {
     cf.croupierMano = copri(cf.croupierMano);
     if (cf.croupierGioca && !scoperte) cf.croupierGioca = copri(cf.croupierGioca);
     for (const k of Object.keys(cf.giocate)) {
-      const vede = scoperte || miei.has(k) || (k === "banda" && banda);
+      const lk = v.ladri.find((l) => l.id === k);
+      const vede = scoperte || miei.has(k) || (k === "banda" && banda) || (banda && !!lk?.mostra);
       if (!vede) cf.giocate[k] = copri(cf.giocate[k]);
     }
   }

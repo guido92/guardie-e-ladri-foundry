@@ -35,8 +35,8 @@ function tavolo() {
     <ol>
       <li><strong>Prima della partita</strong>: ogni giocatore crea il suo Ladro dal Tavolo e compila la scheda (Classe, aspetto, le 3 domande di Background, Ricercato sì o no). Il Croupier sceglie da 2 a 4 Ladri e apre il tavolo.</li>
       <li><strong>Le Carte</strong> si selezionano con un clic (si alzano con un bordo dorato) e si usano con il pulsante della mossa. "Suggerisci" propone le Carte migliori.</li>
-      <li><strong>Chi vede cosa</strong>: ognuno vede solo la propria mano; con "Mostra alla Banda" la si fa vedere ai complici. Il Croupier non vede le mani dei giocatori collegati. Nella Grande Fuga la Banda gioca come un'unica mano e la vede tutta.</li>
-      <li><strong>Mazzi</strong>: in alto i contatori pesca/scarti del Mazzo della Banda (blu) e del Croupier (rosso), i Jolly del Croupier, le Guardie Allertate e il Mazzetto delle Guardie. Le carte del Croupier hanno un pallino rosso.</li>
+      <li><strong>Chi vede cosa</strong>: i giocatori vedono la propria mano e quelle dei compagni (di default «Mostra alla Banda» è attivo). Il Croupier non vede mai le mani dei giocatori collegati né il loro Bottino. Nella Grande Fuga la Banda gioca come un'unica mano.</li>
+      <li><strong>Mazzi</strong>: in alto i contatori pesca/scarti del Mazzo della Banda (blu, da cui pescano e si rivelano le 5 Carte sul tavolo) e del Mazzo del Croupier (rosso), i Jolly del Croupier, le Guardie Allertate e il Mazzetto delle Guardie. Le carte del Croupier hanno un pallino rosso.</li>
       <li><strong>Il Croupier</strong> avvia Lavoretti e Fasi, gioca le sue Carte, premia l'interpretazione con un Jolly, può annullare l'ultima mossa o chiudere la partita.</li>
       <li>Ogni passaggio finisce anche in <strong>chat</strong>, con le Carte del Confronto.</li>
     </ol>
@@ -56,9 +56,9 @@ function regole() {
     <p>Il Croupier gira 3 Carte del Mazzo della Banda. Chi si ritira ora non perde nulla. Poi gira la 4ª: chi si ritira perde una Carta a scelta. Poi la 5ª: non ci si ritira più. Il Croupier pesca dal suo Mazzo quante Carte dice il Grado di Rischio e ne sceglie 2; i Ladri posano le loro coperte (2 da soli, 1 a testa in coppia). Vince la mano di Poker migliore con le 5 Carte sul tavolo: <strong>in caso di parità vince il Croupier</strong>. I Jolly valgono qualsiasi carta.</p>
     <p>Dopo un Successo si può <strong>Rilanciare</strong>: le Carte dei Ladri restano scoperte, il tavolo si rimescola, il Croupier torna al suo numero di Carte e si rigioca per Bottino + Bonus. Se va male si perde tutto.</p>
     <h2 class="gl-g-banner">Fase 1 · La Preparazione</h2>
-    <p>Ogni Ladro pesca 2 Carte (i Ricercati 3) e fa un solo Lavoretto, da solo o in coppia.</p>
+    <p>Ogni Ladro pesca 2 Carte (il Gangster parte invece già con la sua Coppia 2-10; i Ricercati pescano 1 Carta in più) e fa un solo Lavoretto, da solo o in coppia.</p>
     <table class="gl-g-tab"><thead><tr><th>Grado</th><th>Carte del Croupier</th><th>Bottino</th><th>Bonus Rilancio</th></tr></thead><tbody>${gradi}</tbody></table>
-    <p>A fine giornata la Banda incontra il <strong>Fixer</strong> e paga in Carte (anche mettendo insieme le mani). Chi arriva con meno di 2 Carte in tutto diventa Ricercato.</p>
+    <p>A fine giornata la Banda incontra il <strong>Fixer</strong> e paga in Carte (anche mettendo insieme le mani). Chi arriva con meno di 2 Carte in tutto diventa Ricercato. In <strong>Modalità Brutale</strong> (pag. 30) le Carte pagate al Fixer vengono eliminate definitivamente dal gioco.</p>
     <table class="gl-g-tab"><thead><tr><th>Articolo</th><th>Costo</th><th>Vantaggio</th></tr></thead><tbody>${listino}</tbody></table>
     <h2 class="gl-g-banner">Fase 2 · Il Grande Colpo</h2>
     <img class="gl-g-wide" src="${arte("caveau")}" alt=""/>

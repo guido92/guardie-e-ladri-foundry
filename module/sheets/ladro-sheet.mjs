@@ -1,5 +1,6 @@
 import { CLASSI, DOMANDE } from "../core/regole.mjs";
-import { GLGame } from "../game/gl-game.mjs";
+import { GLGame, controlla, ladriDi } from "../game/gl-game.mjs";
+import { isCoperta } from "../game/vista.mjs";
 import { etichetta } from "../core/carte.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -24,6 +25,13 @@ export class GLLadroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const classe = CLASSI[actor.system.classe];
     const st = GLGame.state;
     const inGioco = st?.ladri.find((l) => l.id === actor.id);
+    let puoVedereMano = false;
+    if (inGioco) {
+      if (st.fase === "epilogo") puoVedereMano = true;
+      else if (game.user.isGM) puoVedereMano = !inGioco.userId;
+      else puoVedereMano = controlla(game.user, st, actor.id) || (ladriDi(game.user, st).length > 0 && (inGioco.mostra || st.fase === "fuga"));
+    }
+    const manoVisibile = puoVedereMano ? inGioco.mano.filter((c) => !isCoperta(c)) : [];
     return Object.assign(ctx, {
       actor,
       system: actor.system,
@@ -32,7 +40,7 @@ export class GLLadroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       classe,
       domande: DOMANDE,
       inGioco: inGioco
-        ? { carte: inGioco.mano.length, mano: actor.isOwner ? inGioco.mano.map(etichetta).join(", ") : null, ricercato: inGioco.ricercato, pentito: inGioco.pentito }
+        ? { carte: inGioco.mano.length, mano: puoVedereMano && manoVisibile.length ? manoVisibile.map(etichetta).join(", ") : null, ricercato: inGioco.ricercato, pentito: inGioco.pentito }
         : null,
       noteHTML: await foundry.applications.ux.TextEditor.implementation.enrichHTML(actor.system.note, { relativeTo: actor, secrets: actor.isOwner }),
     });

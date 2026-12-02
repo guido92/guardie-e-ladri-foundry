@@ -6,7 +6,7 @@ export const CLASSI = {
   gangster: {
     nome: "Gangster",
     speciale: "Asso nella manica",
-    testo: "Inizia la partita con 1 Coppia di numeri (dal 2 al 10) di semi a sua scelta, presa dal Mazzo della Banda.",
+    testo: "Inizia la partita con 1 Coppia di numeri (dal 2 al 10) di semi a sua scelta, presa dal Mazzo della Banda (non pesca le 2 Carte iniziali; pesca 1 Carta solo se Ricercato).",
   },
   lady: {
     nome: "Lady",

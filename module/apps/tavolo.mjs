@@ -155,7 +155,7 @@ export class GLTavolo extends ApplicationV2 {
         <div class="gl-col">${righe}</div>
         <h4>Opzioni</h4>
         <label class="gl-check"><input type="checkbox" name="opt-semi"/> Regola "Come Quando Fuori Piove": in caso di parità decidono i semi (♥ ♦ ♣ ♠)</label>
-        <label class="gl-check"><input type="checkbox" name="opt-fixer"/> Le Carte pagate al Fixer escono dal gioco (partita più difficile)</label>
+        <label class="gl-check"><input type="checkbox" name="opt-fixer"/> <strong>Modalità Brutale</strong> (variante manuale pag. 30: le Carte pagate al Fixer escono definitivamente dal gioco)</label>
         <label class="gl-check"><input type="checkbox" name="opt-allin" checked/> All-in nella Grande Fuga</label>
         <div class="gl-row"><button type="button" class="gl-primary" data-action="cmd" data-cmd="newGame"><i class="fa-solid fa-play"></i> Apri il tavolo</button></div>
       </section>${crea}</div>`;
@@ -167,16 +167,10 @@ export class GLTavolo extends ApplicationV2 {
 
   // ---- partita in corso -----------------------------------------------------
 
-  /** Il giocatore di questo Ladro è collegato? */
-  #giocatoreAttivo(l) {
-    const owner = l.userId ? game.users.get(l.userId) : game.users.find((u) => !u.isGM && game.actors.get(l.id)?.testUserPermission(u, "OWNER"));
-    return !!owner?.active;
-  }
-
-  /** Comando io questo Ladro? Il GM comanda quelli il cui giocatore non è collegato. */
+  /** Comando io questo Ladro? Il GM comanda solo i Ladri senza giocatore assegnato (mai quelli dei giocatori). */
   #comando(st, l) {
     if (controlla(game.user, st, l.id)) return true;
-    return game.user.isGM && (!this.#giocatoreAttivo(l) || game.settings.get(SYSTEM_ID, "vediTutto"));
+    return game.user.isGM && !l.userId;
   }
 
   #comandati(st) {
@@ -211,13 +205,15 @@ export class GLTavolo extends ApplicationV2 {
         ? `<span class="gl-stat" title="Guardie Allertate"><i class="fa-solid fa-person-military-pointing"></i> ${st.colpo.guardie}</span><span class="gl-stat" title="Mazzetto delle Guardie"><i class="fa-solid fa-layer-group"></i> ${st.mazzetto.length}</span>`
         : "";
     const bottino = st.bottinoFinale === true ? `<span class="gl-badge gl-badge-gold"><i class="fa-solid fa-gem"></i> Bottino Finale</span>` : st.bottinoFinale === false ? `<span class="gl-badge">A mani vuote</span>` : "";
+    const elim = st.eliminate?.length ? `<span class="gl-stat" title="Carte eliminate definitivamente dal gioco"><i class="fa-solid fa-ban"></i> Eliminate ${st.eliminate.length}</span>` : "";
+    const brutale = st.opzioni?.fixerElimina ? `<span class="gl-badge gl-badge-red" title="Variante ufficiale pag. 30: le Carte pagate al Fixer escono dal gioco">Modalità Brutale</span>` : "";
     return `<header class="gl-bar">
       <div class="gl-fase">${FASI[st.fase]}</div>
       <div class="gl-stats">
-        <span class="gl-stat gl-m-b" title="Mazzo della Banda (pesca / scarti)"><i class="fa-solid fa-clone"></i> ${st.mazzi.b.pesca.length}/${st.mazzi.b.scarti.length}</span>
-        <span class="gl-stat gl-m-c" title="Mazzo del Croupier (pesca / scarti)"><i class="fa-solid fa-clone"></i> ${st.mazzi.c.pesca.length}/${st.mazzi.c.scarti.length}</span>
+        <span class="gl-stat gl-m-b" title="Mazzo della Banda (pesca / scarti)"><i class="fa-solid fa-clone"></i> Banda ${st.mazzi.b.pesca.length}/${st.mazzi.b.scarti.length}</span>
+        <span class="gl-stat gl-m-c" title="Mazzo del Croupier (pesca / scarti)"><i class="fa-solid fa-clone"></i> Croupier ${st.mazzi.c.pesca.length}/${st.mazzi.c.scarti.length}</span>
         <span class="gl-stat" title="Jolly custoditi dal Croupier"><i class="fa-solid fa-star"></i> ${st.jolly.length}</span>
-        ${guardie}${bottino}${acquisti}
+        ${elim}${guardie}${bottino}${brutale}${acquisti}
       </div>
     </header>`;
   }
@@ -246,13 +242,16 @@ export class GLTavolo extends ApplicationV2 {
     const tavolo = [0, 1, 2, 3, 4].map((i) => (cf.tavolo[i] ? cartaHTML(cf.tavolo[i]) : `<div class="gl-carta gl-vuota"></div>`)).join("");
 
     // carte giocate dai Ladri
+    const tuttiBot = st.ladri.every((l) => !l.userId);
+    const bandaSeduto = !gm && ladriDi(game.user, st).length > 0;
     const giocate = Object.entries(cf.giocate)
       .map(([k, carte]) => {
-        const nome = k === "banda" ? "La Banda" : st.ladri.find((l) => l.id === k)?.nome;
+        const lk = st.ladri.find((l) => l.id === k);
+        const nome = k === "banda" ? "La Banda" : lk?.nome;
         const mie =
           k === "banda"
-            ? (!game.user.isGM && ladriDi(game.user, st).length > 0) || (game.user.isGM && game.settings.get(SYSTEM_ID, "vediTutto"))
-            : this.#comando(st, st.ladri.find((l) => l.id === k));
+            ? bandaSeduto || (gm && tuttiBot)
+            : this.#comando(st, lk) || (bandaSeduto && !!lk?.mostra);
         const html = carte
           .map((c) => {
             const vis = scoperte || mie;
@@ -290,7 +289,7 @@ export class GLTavolo extends ApplicationV2 {
     return `<section class="gl-feltro">
       <div class="gl-feltro-head"><span class="gl-titolo">${titolo}</span><span class="gl-step">${stepNome}</span></div>
       <div class="gl-zona gl-zona-croupier"><div class="gl-lbl">Croupier</div><div class="gl-carte">${crouGioca}</div>${manoCroupier}</div>
-      <div class="gl-zona gl-zona-tavolo"><div class="gl-carte gl-board">${tavolo}</div>${esito}</div>
+      <div class="gl-zona gl-zona-tavolo"><div class="gl-lbl">Tavolo · Mazzo della Banda</div><div class="gl-carte gl-board">${tavolo}</div>${esito}</div>
       <div class="gl-zona gl-zona-ladri">${giocate}${attesa}</div>
     </section>`;
   }
@@ -379,7 +378,6 @@ export class GLTavolo extends ApplicationV2 {
   #strumentiGM(st) {
     if (!game.user.isGM) return "";
     const opt = st.ladri.map((l) => `<option value="${l.id}">${esc(l.nome)}</option>`).join("");
-    const vedi = game.settings.get(SYSTEM_ID, "vediTutto");
     return `<section class="gl-box gl-gm">
       <h3 class="gl-h3">Croupier</h3>
       <div class="gl-row"><select name="jollyA">${opt}</select><button type="button" data-action="cmd" data-cmd="daiJolly" title="Premia l'interpretazione (max 1 per Ladro per Fase)"><i class="fa-solid fa-star"></i> Dai un Jolly</button></div>
@@ -387,7 +385,6 @@ export class GLTavolo extends ApplicationV2 {
         <button type="button" data-action="cmd" data-cmd="annulla"><i class="fa-solid fa-rotate-left"></i> Annulla ultima mossa</button>
         <button type="button" data-action="cmd" data-cmd="reset" class="gl-danger"><i class="fa-solid fa-xmark"></i> Chiudi partita</button>
       </div>
-      <label class="gl-check gl-mini-check"><input type="checkbox" data-action="cmd" data-cmd="vediTutto" ${vedi ? "checked" : ""}/> Vedi tutte le mani (sconsigliato: il Croupier non dovrebbe)</label>
     </section>`;
   }
 
@@ -508,20 +505,23 @@ export class GLTavolo extends ApplicationV2 {
     const b = st.bottino;
     const mieiP = miei.filter((l) => b.partecipanti.includes(l.id));
     if (b.daScegliere) {
-      if (!mieiP.length && !gm) return `<p class="gl-hint">I Ladri scelgono il Bottino dal Mazzo della Banda.</p>`;
+      if (!mieiP.length) return `<div class="gl-box"><h4>Bottino</h4><p class="gl-hint">I Ladri stanno scegliendo ${b.daScegliere} Carte dal Mazzo della Banda…</p></div>`;
       const carte = ordina(st.mazzi.b.pesca).map((c) => cartaHTML(c, { mini: true, sel: this.sel.has(c), azione: "sel" })).join("");
       const quanti = [...this.sel].filter((c) => st.mazzi.b.pesca.includes(c)).length;
       return `<div class="gl-box"><h4>Bottino: scegliete ${b.daScegliere} Carte dal Mazzo della Banda</h4><div class="gl-carte gl-scelta">${carte}</div>
-        <div class="gl-row">${this.#btn("bottinoScegli", `Prendi ${quanti}/${b.daScegliere}`, { dati: { ladro: (mieiP[0] ?? st.ladri.find((l) => b.partecipanti.includes(l.id))).id }, icon: "sack-dollar", cls: "gl-primary", disabled: quanti !== b.daScegliere })}</div></div>`;
+        <div class="gl-row">${this.#btn("bottinoScegli", `Prendi ${quanti}/${b.daScegliere}`, { dati: { ladro: mieiP[0].id }, icon: "sack-dollar", cls: "gl-primary", disabled: quanti !== b.daScegliere })}</div></div>`;
     }
-    const puo = gm || mieiP.length;
+    if (!mieiP.length) {
+      const dorsi = b.carte.map((c) => cartaHTML(c, { mini: true, coperta: true })).join("");
+      return `<div class="gl-box"><h4>Dividetevi il Bottino</h4><div class="gl-carte">${dorsi}</div><p class="gl-hint">I Ladri stanno dividendo il Bottino (${b.carte.length} Carte)…</p></div>`;
+    }
     const righe = b.carte
       .map(
         (c) =>
-          `<div class="gl-row">${cartaHTML(c, { mini: true })} ${puo ? b.partecipanti.map((id) => this.#btn("bottinoAssegna", `a ${esc(st.ladri.find((l) => l.id === id).nome)}`, { dati: { carta: c, a: id } })).join("") : ""}</div>`,
+          `<div class="gl-row">${cartaHTML(c, { mini: true })} ${b.partecipanti.map((id) => this.#btn("bottinoAssegna", `a ${esc(st.ladri.find((l) => l.id === id).nome)}`, { dati: { carta: c, a: id } })).join("")}</div>`,
       )
       .join("");
-    return `<div class="gl-box"><h4>Dividetevi il Bottino</h4>${righe}${puo ? `<div class="gl-row">${this.#btn("bottinoDividi", "Non siamo d'accordo: mescola e distribuisci", { icon: "shuffle" })}</div>` : ""}</div>`;
+    return `<div class="gl-box"><h4>Dividetevi il Bottino</h4>${righe}<div class="gl-row">${this.#btn("bottinoDividi", "Non siamo d'accordo: mescola e distribuisci", { icon: "shuffle" })}</div></div>`;
   }
 
   #azioniFixer(st, miei, gm) {
@@ -624,9 +624,6 @@ export class GLTavolo extends ApplicationV2 {
       }
       case "annulla":
         return send({ type: "annulla" });
-      case "vediTutto":
-        await game.settings.set(SYSTEM_ID, "vediTutto", target.checked);
-        return this.render();
       case "guida":
         return GLGuida.open();
       case "guidaPoker":

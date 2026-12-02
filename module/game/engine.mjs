@@ -82,7 +82,7 @@ export function newGame(config = {}) {
       mano: [],
       lavoretto: false,
       pentito: false,
-      mostra: false,
+      mostra: true,
       jollyFasi: [],
       coppiaPronta: l.classe !== "gangster",
     })),
@@ -453,8 +453,9 @@ const AZIONI = {
     if (manca) fail(`${manca.nome} (Gangster) deve ancora scegliere la sua Coppia.`);
     const tre = s.ladri.length === 2;
     for (const l of s.ladri) {
-      const n = 2 + (l.ricercato ? 1 : 0);
-      l.mano.push(...pesca(s, "b", n, effects));
+      const base = l.classe === "gangster" ? 0 : 2;
+      const n = base + (l.ricercato ? 1 : 0);
+      if (n > 0) l.mano.push(...pesca(s, "b", n, effects));
       if (tre && s.jolly.length) l.mano.push(s.jolly.shift());
     }
     s.fase = "lavoretti";
@@ -462,6 +463,7 @@ const AZIONI = {
       tipo: "fase",
       testo:
         `Fase 1 - La Preparazione. Ogni Ladro pesca 2 Carte dal Mazzo della Banda` +
+        (s.ladri.some((l) => l.classe === "gangster") ? " (il Gangster parte già con la sua Coppia)" : "") +
         (nRicercati(s) ? " (i Ricercati una in più)" : "") +
         (tre ? "; in 3 giocatori ciascun Ladro riceve anche 1 Jolly" : "") +
         ". Ora i Lavoretti!",

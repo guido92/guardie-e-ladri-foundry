@@ -165,11 +165,6 @@ export class GLGame {
       type: new foundry.data.fields.ObjectField({ nullable: true, initial: null }),
       onChange: () => GLGame.#caricaSegreto(),
     });
-    game.settings.register(SYSTEM_ID, "vediTutto", {
-      scope: "client",
-      config: false,
-      type: new foundry.data.fields.BooleanField({ initial: false }),
-    });
     game.settings.register(SYSTEM_ID, "apriTavolo", {
       name: "Apri il Tavolo all'ingresso",
       hint: "Apre da solo il Tavolo di Guardie & Ladri quando entri nel mondo.",
