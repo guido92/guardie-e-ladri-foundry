@@ -277,9 +277,9 @@ async function utentiAttivi() {
   return gm().page.evaluate(() => game.users.filter((u) => u.active).map((u) => u.id));
 }
 
-function modello(c, st, attivi) {
+function modello(c, st) {
   const controlla = (l) => (l.userId ? l.userId === c.userId : c.isGM);
-  const comando = (l) => controlla(l) || (c.isGM && !(l.userId && attivi.includes(l.userId)));
+  const comando = (l) => controlla(l) || (c.isGM && !l.userId);
   // il Croupier (GM) non fa parte della Banda: non vede le mani mostrate né quelle della Fuga
   const seduto = !c.isGM && st.ladri.some(controlla);
   const vede = (l) => st.fase === "epilogo" || comando(l) || (seduto && (l.mostra || st.fase === "fuga"));
@@ -348,15 +348,14 @@ async function visCheck(label, { chat = true } = {}) {
         if (!c.isGM) manoC.forEach((x) => (vietate.add(x), vietateChat.add(x)));
       }
       if (cf.croupierGioca && !scoperte && !c.isGM) cf.croupierGioca.forEach((x) => (vietate.add(x), vietateChat.add(x)));
+      const tuttiBot = st.ladri.every((x) => !x.userId);
       for (const [k, carte] of Object.entries(cf.giocate)) {
         const l = st.ladri.find((x) => x.id === k);
-        const mie = k === "banda" ? m.seduto : m.comando(l);
+        const mie = k === "banda" ? m.seduto || (c.isGM && tuttiBot) : m.comando(l) || (m.seduto && !!l?.mostra);
         const vis = scoperte || mie;
         const dg = d.giocate.find((x) => x.nome === (k === "banda" ? "La Banda" : l.nome));
         check(dg && (vis ? dg.up === carte.length : dg.down === carte.length && dg.up === 0), `${label} [${c.nome}]: giocata di ${k === "banda" ? "la Banda" : l.nome} ${vis ? "scoperta" : "coperta"}`, dg);
         if (!vis) carte.forEach((x) => (vietate.add(x), vietateChat.add(x)));
-        if (k === "banda" && c.isGM && !scoperte && mie)
-          nota(`${label}: il Croupier (GM) vede le 2 Carte coperte della Banda prima di scegliere le sue, perché comanda un Ladro senza giocatore`);
       }
     }
     // anche i dati che arrivano al client (impostazioni del mondo, socket, stato in memoria)
@@ -558,14 +557,14 @@ async function main() {
   await A.page.selectOption(`${T} select[name="valoreG-${L.Gino.id}"]`, "9");
   await A.page.check(`${T} input[name="semeG-${L.Gino.id}"][value="Q"]`);
   await B.page.click(sel("mostra", { ladro: L.Lola.id }));
-  await until((x) => x.ladri.find((l) => l.nome === "Lola").mostra, "Lola mostra (setup)");
+  await until((x) => !x.ladri.find((l) => l.nome === "Lola").mostra, "Lola nasconde (setup)");
   await sync();
   {
     const f = await A.page.evaluate((id) => ({ valore: document.querySelector(`#guardie-e-ladri-tavolo select[name="valoreG-${id}"]`)?.value, quadri: document.querySelector(`#guardie-e-ladri-tavolo input[name="semeG-${id}"][value="Q"]`)?.checked }), L.Gino.id);
     if (!check(f.valore === "9" && f.quadri, "la scelta della Coppia in corso resta dopo una mossa di Bob", f)) await shot(A, "coppia-azzerata");
   }
   await B.page.click(sel("mostra", { ladro: L.Lola.id }));
-  await until((x) => !x.ladri.find((l) => l.nome === "Lola").mostra, "Lola nasconde (setup)");
+  await until((x) => x.ladri.find((l) => l.nome === "Lola").mostra, "Lola mostra (setup)");
   await sync();
   if (await A.page.isChecked(`${T} input[name="semeG-${L.Gino.id}"][value="Q"]`)) await A.page.uncheck(`${T} input[name="semeG-${L.Gino.id}"][value="Q"]`);
   // coppia con un solo seme: deve dare un avviso
@@ -592,37 +591,37 @@ async function main() {
   st = await until((x) => x.fase === "lavoretti", "fase lavoretti");
   await sync();
   const mani = Object.fromEntries(st.ladri.map((l) => [l.nome, l.mano.length]));
-  check(mani.Gino === 4 && mani.Lola === 3 && mani.Mario === 2 && mani.Ivo === 2, "carte in mano: Gino 4, Lola 3 (Ricercata), Mario 2, Ivo 2", mani);
+  check(mani.Gino === 2 && mani.Lola === 3 && mani.Mario === 2 && mani.Ivo === 2, "carte in mano: Gino 2 (Coppia Gangster), Lola 3 (Ricercata), Mario 2, Ivo 2", mani);
   checkCarte(st, "distribuzione");
   await visCheck("dopo la distribuzione");
   await shotAll("distribuzione");
   await layoutCheck("distribuzione");
 
-  step("Mostra alla Banda (Bob mostra la mano di Lola)");
-  await B.page.click(`${sel("mostra", { ladro: L.Lola.id })}`);
-  st = await until((x) => x.ladri.find((l) => l.nome === "Lola").mostra, "Lola mostra");
-  await sync();
-  await visCheck("Lola mostra la mano");
-  await shot(A, "lola-mostra");
+  step("Mostra alla Banda (Bob nasconde e rimostra la mano di Lola)");
   await B.page.click(`${sel("mostra", { ladro: L.Lola.id })}`);
   st = await until((x) => !x.ladri.find((l) => l.nome === "Lola").mostra, "Lola nasconde");
   await sync();
-  await visCheck("Lola nasconde di nuovo");
+  await visCheck("Lola nasconde la mano");
+  await shot(A, "lola-nasconde");
+  await B.page.click(`${sel("mostra", { ladro: L.Lola.id })}`);
+  st = await until((x) => x.ladri.find((l) => l.nome === "Lola").mostra, "Lola mostra");
+  await sync();
+  await visCheck("Lola mostra di nuovo");
 
   step("Due azioni arrivate insieme al GM (stesso client, nessun socket)");
   {
     // il GM manda due mosse senza attendere la prima: entrambe devono essere applicate
     await g.page.evaluate(({ a, b }) => {
-      game.gl.dispatch({ type: "mostra", ladro: a, mostra: true });
-      game.gl.dispatch({ type: "mostra", ladro: b, mostra: true });
+      game.gl.dispatch({ type: "mostra", ladro: a, mostra: false });
+      game.gl.dispatch({ type: "mostra", ladro: b, mostra: false });
     }, { a: L.Ivo.id, b: L.Mario.id });
     await sleep(2500);
     st = await gmState();
     const m = Object.fromEntries(st.ladri.map((l) => [l.nome, l.mostra]));
-    if (!check(m.Ivo && m.Mario, "due mosse consecutive del GM ('Mostra' di Ivo e di Mario) vengono applicate entrambe", m)) results.bugConcorrenzaGM = m;
+    if (!check(!m.Ivo && !m.Mario, "due mosse consecutive del GM ('Nascondi' di Ivo e di Mario) vengono applicate entrambe", m)) results.bugConcorrenzaGM = m;
     for (const id of [L.Ivo.id, L.Mario.id]) {
-      await g.page.evaluate((id) => game.gl.dispatch({ type: "mostra", ladro: id, mostra: false }), id);
-      await until((x) => !x.ladri.find((l) => l.id === id).mostra, "nascondi");
+      await g.page.evaluate((id) => game.gl.dispatch({ type: "mostra", ladro: id, mostra: true }), id);
+      await until((x) => x.ladri.find((l) => l.id === id).mostra, "mostra");
     }
     await sync();
   }
@@ -748,7 +747,7 @@ async function main() {
   await g.page.fill(`${T} input[name="descrizione"]`, "Furto al museo");
   await g.page.check(`${T} input[name="partecipa"][value="${L.Lola.id}"]`);
   await A.page.click(sel("mostra", { ladro: L.Gino.id }));
-  await until((x) => x.ladri.find((l) => l.nome === "Gino").mostra, "Gino mostra");
+  await until((x) => !x.ladri.find((l) => l.nome === "Gino").mostra, "Gino nasconde");
   await sync();
   {
     const f = await g.page.evaluate((id) => {
@@ -758,7 +757,7 @@ async function main() {
     if (!check(f.grado === "esagerato" && f.descrizione === "Furto al museo" && f.lola, "il modulo del nuovo Lavoretto del GM resta compilato dopo una mossa di Alice", f)) await shot(g, "modulo-lavoretto-azzerato");
   }
   await A.page.click(sel("mostra", { ladro: L.Gino.id }));
-  await until((x) => !x.ladri.find((l) => l.nome === "Gino").mostra, "Gino nasconde");
+  await until((x) => x.ladri.find((l) => l.nome === "Gino").mostra, "Gino mostra");
   await sync();
   await g.page.fill(`${T} input[name="descrizione"]`, "");
   if (await g.page.isChecked(`${T} input[name="partecipa"][value="${L.Lola.id}"]`)) await g.page.uncheck(`${T} input[name="partecipa"][value="${L.Lola.id}"]`);
@@ -989,8 +988,8 @@ async function main() {
   }
   await shotAll("fixer-acquisti");
 
-  // un giocatore si scollega: il GM deve vedere la sua mano
-  step("Carla si scollega: il GM comanda e vede Mario");
+  // un giocatore si scollega: il GM non deve comunque vedere la sua mano
+  step("Carla si scollega: il GM resta comunque cieco su Mario");
   await C.page.close();
   await C.ctx.close();
   await sleep(2500);
@@ -1000,8 +999,8 @@ async function main() {
     const d = await domVis(g);
     const mario = st.ladri.find((l) => l.nome === "Mario");
     const dm = d.ladri.find((x) => x.nome === "Mario");
-    check(dm && dm.up === mario.mano.length, "il GM vede la mano di Mario mentre Carla è scollegata", dm);
-    check(await hasCmd(g, "mostra", { ladro: mario.id }), "il GM può comandare Mario (Mostra alla Banda)");
+    check(dm && dm.up === 0 && dm.down === mario.mano.length, "il GM non vede la mano di Mario nemmeno quando Carla è scollegata", dm);
+    check(!(await hasCmd(g, "mostra", { ladro: mario.id })), "il GM non può comandare Mario");
     await shot(g, "carla-scollegata");
   }
   delete clients.Carla;
@@ -1074,8 +1073,10 @@ async function main() {
   step("Grande Colpo: Scasso");
   // tutti mostrano la mano, così chi paga può usare carte di mani diverse
   for (const [cl, id] of [[A, L.Gino.id], [B, L.Lola.id], [C2, L.Mario.id], [g, L.Ivo.id]]) {
-    await cl.page.click(sel("mostra", { ladro: id }));
-    await until((x) => x.ladri.find((l) => l.id === id).mostra, `mostra ${id}`);
+    if (!st.ladri.find((l) => l.id === id).mostra) {
+      await cl.page.click(sel("mostra", { ladro: id }));
+      await until((x) => x.ladri.find((l) => l.id === id).mostra, `mostra ${id}`);
+    }
   }
   st = await sync();
   await visCheck("tutti mostrano");

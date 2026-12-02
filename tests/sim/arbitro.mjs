@@ -27,10 +27,10 @@ function punti5(cs) {
   }
   const forma = gruppi.map((g) => g[0]).join("");
   const ord = gruppi.map((g) => g[1]);
-  if (scala && flush) return [8, scala];
+  if (scala && flush) return scala === 14 ? [9, 14] : [8, scala];
   if (forma === "41") return [7, ...ord];
-  if (forma === "32") return [6, ...ord];
-  if (flush) return [5, ...vs];
+  if (flush) return [6, ...vs];
+  if (forma === "32") return [5, ...ord];
   if (scala) return [4, scala];
   if (forma === "311") return [3, ...ord];
   if (forma === "221") return [2, ...ord];
@@ -222,8 +222,8 @@ export function creaArbitro({ apply, newGame }) {
     }
     passo({ type: "distribuisci" }, (a, b) => {
       for (const l of b.ladri) {
-        const atteso = 2 + (l.ricercato ? 1 : 0) + (l.classe === "gangster" ? 2 : 0) + (n === 2 ? 1 : 0);
-        ok(l.mano.length === atteso, "mani iniziali (2, +1 Ricercato, +Coppia Gangster, +Jolly in 3 giocatori)", `${l.classe}: ${l.mano.length} invece di ${atteso}`);
+        const atteso = 2 + (l.ricercato ? 1 : 0) + (n === 2 ? 1 : 0);
+        ok(l.mano.length === atteso, "mani iniziali (2 o Coppia Gangster, +1 Ricercato, +Jolly in 3 giocatori)", `${l.classe}: ${l.mano.length} invece di ${atteso}`);
         if (n === 2) ok(l.mano.some(isJ), "in 3 giocatori un Jolly a testa");
       }
     });

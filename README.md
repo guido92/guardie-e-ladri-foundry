@@ -17,9 +17,11 @@ Autori: [Officina Meningi](https://officinameningi.it/) · [Instagram](https://w
 ## Cosa fa
 
 - **I due Mazzi da Poker** (Banda e Croupier) e i **4 Jolly** custoditi dal Croupier, con mescolate e scarti gestiti dal tavolo.
-- **Il Confronto** alla Texas hold'em: flop, turn e river, il ritiro gratuito o con perdita di una Carta, le Carte coperte, il **Rilancio** con Bottino e Bonus, la **Tabella del Grado di Rischio** (Banale, Discreto, Tosto, Esagerato). Valutazione delle mani automatica, Jolly che valgono qualsiasi carta, carte identiche dei due mazzi che non fanno coppia, regola opzionale "Come Quando Fuori Piove".
-- **Le quattro Classi** con la loro Caratteristica Speciale: Asso nella manica (Gangster), Il baciamano (Lady), Versatile (Meccanico), Eureka (Intellettuale). Ricercati con la Carta in più.
-- **Il Fixer**: listino completo, pagamento con combinazioni verificate (anche con Carte di mani diverse), Jolly di Fumogeni e Attrezzi, Documenti falsi, sconti del Croupier.
+- **Il Confronto** con la gerarchia delle combinazioni del manuale (schema visivo 9→0 e valore delle carte nella Guida e sul Tavolo): flop, turn e river dal Mazzo della Banda, il ritiro gratuito o con perdita di una Carta, le Carte coperte, il **Rilancio** con Bottino e Bonus, la **Tabella del Grado di Rischio** (Banale, Discreto, Tosto, Esagerato). Valutazione delle mani automatica, Jolly che valgono qualsiasi carta, carte identiche dei due mazzi che non fanno coppia, regola opzionale "Come Quando Fuori Piove".
+- **Le quattro Classi** con la loro Caratteristica Speciale: Asso nella manica (Gangster, parte direttamente con una Coppia dal 2 al 10 senza pescare le 2 carte base), Il baciamano (Lady), Versatile (Meccanico), Eureka (Intellettuale). Ricercati con la Carta in più.
+- **Il Fixer**: listino completo, pagamento con combinazioni verificate (anche con Carte di mani diverse), Jolly di Fumogeni e Attrezzi, Documenti falsi, sconti del Croupier, possibilità di nascondere/rivelare voci e **Modalità Brutale** (variante di pag. 30: carte del Fixer eliminate dal gioco).
+- **Tabelle personali del Croupier**: editor integrato per creare, salvare ed esportare/importare in JSON Lavoretti, Gradi di Rischio, Listino del Fixer, Accesso e Scasso personalizzati.
+- **Modulo opzionale *The Great Gambit***: attivabile con una spunta in Nuova Partita (o nelle impostazioni di mondo), include i 9 Lavoretti con Vantaggi Tattici, i 2 giorni di preparazione, il listino di Tommy B., il Plot Twist *Ospiti Inattesi*, i 3 Epiloghi, i 4 personaggi pre-fatti e i compendi opzionali.
 - **Il Grande Colpo**: Accesso (Secondario, Incognito, Teatrale), Guardie Allertate e Mazzetto delle Guardie, Diversivo, Scasso (Professionale, Tecnico, Brutale o a mani vuote).
 - **La Grande Fuga**: Auto da corsa, Pentiti, Confronto con la mano unica della Banda, **All-in** opzionale.
 - **Epilogo** con il riepilogo dei rischi corsi, per il confronto finale con gli *Appunti sulla Ludopatia* del manuale.
@@ -30,7 +32,7 @@ Autori: [Officina Meningi](https://officinameningi.it/) · [Instagram](https://w
 
 1. Il Croupier (GM) crea il mondo con il sistema *Guardie & Ladri*. Ogni giocatore crea il suo Ladro dal Tavolo (lo crea il GM per lui) e compila la scheda.
 2. Il Croupier apre il **Tavolo** (icona maschera nei controlli, pulsante in chat o `Alt+T`), sceglie da 2 a 4 Ladri e apre la partita.
-3. Tutto si fa dal Tavolo: si cliccano le Carte per selezionarle, poi il pulsante della mossa. Ognuno vede la propria mano; ogni Ladro può mostrarla alla Banda; nella Grande Fuga la Banda gioca come un'unica mano.
+3. Tutto si fa dal Tavolo: si cliccano le Carte per selezionarle, poi il pulsante della mossa. I giocatori vedono la propria mano e quella dei compagni (di default `Mostra alla Banda` è attivo), mentre il Croupier non vede mai le mani né il Bottino dei giocatori collegati; nella Grande Fuga la Banda gioca come un'unica mano.
 
 Serve un GM connesso: le mosse dei giocatori passano al suo client, che controlla le regole e salva lo stato.
 
@@ -70,7 +72,7 @@ In sviluppo: collega la cartella del repo in `Data/systems/guardie-e-ladri` (jun
 ## Sviluppo
 
 ```
-npm test                         # 254 test delle regole (node --test), 228 scritti dal manuale da un tester indipendente
+npm test                         # 269 test delle regole (node --test), incluse tabelle personali e The Great Gambit
 node tests/e2e/foundry-e2e.mjs   # partita completa con GM + 3 giocatori collegati (Playwright, Foundry acceso su localhost:30000)
 node tools/build.mjs --repo owner/repo   # zip + manifesto in dist/
 ```

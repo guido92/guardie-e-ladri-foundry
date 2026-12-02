@@ -89,11 +89,27 @@ describe('Gangster - Asso nella manica (pag. 15)', () => {
       s = apply(s, { type: 'distribuisci' }).state;
       const m = H.ladro(s, 'a').mano;
       assert.ok(coppia.every((c) => m.includes(c)), 'la coppia resta in mano');
-      // Lettura (vedi rapporto): la coppia si aggiunge alle 2 Carte iniziali.
-      assert.equal(m.length, 4);
+      // Il Gangster non pesca le 2 Carte iniziali perché parte già con la Coppia.
+      assert.equal(m.length, 2);
       H.verificaConservazione(s);
     });
   }
+  test('Gangster Ricercato parte con la Coppia + 1 Carta pescata (totale 3)', () => {
+    let s = H.partita([{ classe: 'gangster', ricercato: true }, 'lady', 'meccanico']);
+    s = apply(s, { type: 'coppiaGangster', ladro: 'a', valore: '7', semi: ['C', 'P'] }).state;
+    s = apply(s, { type: 'distribuisci' }).state;
+    assert.equal(H.ladro(s, 'a').mano.length, 3);
+    H.verificaConservazione(s);
+  });
+  test('Gangster in 3 giocatori (2 Ladri) riceve Coppia + 1 Jolly (totale 3)', () => {
+    let s = H.partita(['gangster', 'lady']);
+    s = apply(s, { type: 'coppiaGangster', ladro: 'a', valore: '7', semi: ['C', 'P'] }).state;
+    s = apply(s, { type: 'distribuisci' }).state;
+    const m = H.ladro(s, 'a').mano;
+    assert.equal(m.length, 3);
+    assert.ok(m.some((c) => c.startsWith('j:')));
+    H.verificaConservazione(s);
+  });
   for (const v of ['J', 'Q', 'K', 'A']) {
     test(`coppia di ${v} non ammessa (solo numeri dal 2 al 10)`, () => {
       const s = H.partita(['gangster', 'lady', 'meccanico']);

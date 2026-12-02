@@ -51,7 +51,7 @@ test("preparazione: Coppia del Gangster, mani iniziali, Ricercati", () => {
   assert.equal(s.fase, "lavoretti");
   const g = s.ladri.find((l) => l.id === "g");
   assert.ok(g.mano.includes("b:7F") && g.mano.includes("b:7P"));
-  assert.equal(g.mano.length, 4);
+  assert.equal(g.mano.length, 2);
   assert.equal(s.ladri.find((l) => l.id === "l").mano.length, 3); // ricercata
   assert.equal(s.ladri.find((l) => l.id === "m").mano.length, 2);
   assert.equal(conta(s), 108);
@@ -104,7 +104,7 @@ test("ritiro al flop gratis, al turn costa una Carta", () => {
   assert.throws(() => apply(s, { type: "decidi", ladro: "g", scelta: "ritira" }), /perdi una Carta/);
   s = run(s, { type: "decidi", ladro: "g", scelta: "ritira", carta: g.mano[0] }).state;
   assert.equal(s.confronto, null);
-  assert.equal(s.ladri.find((l) => l.id === "g").mano.length, 3);
+  assert.equal(s.ladri.find((l) => l.id === "g").mano.length, 1);
   assert.ok(s.ladri.find((l) => l.id === "m").lavoretto, "chi si ritira non può fare altri Lavoretti");
   assert.throws(() => apply(s, { type: "lavorettoInizia", grado: "banale", partecipanti: ["m"] }), /già fatto/);
   assert.equal(conta(s), 108);
@@ -207,7 +207,8 @@ test("Fixer: paga con una combinazione, Jolly ai Fumogeni, niente doppioni", () 
   let s = avvio();
   s = run(s, { type: "faseFixer" }).state;
   const g = s.ladri.find((l) => l.id === "g");
-  assert.throws(() => apply(s, { type: "compra", oggetto: "fumogeni", carte: [g.mano[0], g.mano[2]] }), /non formano/);
+  const m = s.ladri.find((l) => l.id === "m");
+  assert.throws(() => apply(s, { type: "compra", oggetto: "fumogeni", carte: [g.mano[0], m.mano[0]] }), /non formano/);
   s = run(s, { type: "compra", oggetto: "fumogeni", carte: ["b:7F", "b:7P"], destinatario: "m" }).state;
   assert.ok(s.acquisti.includes("fumogeni"));
   assert.ok(s.ladri.find((l) => l.id === "m").mano.some((c) => c.startsWith("j:")));

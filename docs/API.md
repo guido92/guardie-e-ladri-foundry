@@ -2,9 +2,10 @@
 
 `module/game/engine.mjs` — funzioni pure, nessun riferimento a Foundry.
 
-- `newGame({ ladri, seed?, opzioni? }) -> { state, effects }`
+- `newGame({ ladri, seed?, opzioni?, tabelle? }) -> { state, effects }`
   - `ladri`: 1-4 elementi `{ id, nome, classe: "gangster"|"lady"|"meccanico"|"intellettuale", ricercato?, userId? }`
-  - `opzioni`: `{ semi: false, fixerElimina: false, allIn: true }`
+  - `opzioni`: `{ semi: false, fixerElimina: false, allIn: true, greatGambit: false }`
+  - `tabelle`: preset opzionale normalizzato da `module/core/tabelle.mjs` (o automatico se `opzioni.greatGambit: true`)
 - `apply(state, { type, ...parametri }) -> { state, effects }` — lancia `EngineError` se la mossa non è legale. Lo stato in ingresso non viene modificato.
 - `carteDaGiocare(state, ladroId)` — quante Carte deve posare quel Ladro al river del Lavoretto.
 
@@ -18,10 +19,11 @@ Stringhe `"<mazzo>:<valore><seme>"`: mazzo `b` (Banda) o `c` (Croupier); valore 
 ```
 { fase: "setup"|"lavoretti"|"fixer"|"colpo"|"fuga"|"epilogo",
   mazzi: { b: { pesca, scarti }, c: { pesca, scarti } }, jolly: [...], eliminate: [...],
-  ladri: [{ id, nome, classe, userId, ricercato, mano, lavoretto, pentito, mostra, jollyFasi, coppiaPronta }],
-  acquisti: [chiavi del LISTINO], confronto: null|{...}, bottino: null|{ carte, daScegliere, partecipanti },
-  colpo: { accesso, scasso, diversivo: [ids], guardie }, mazzetto: [...], bottinoFinale: null|bool,
-  esito: null|{ tipo, testo, pentiti }, storico: [{ grado, partecipanti, esito, rilancio }], opzioni, rng }
+  ladri: [{ id, nome, classe, userId, ricercato, mano, lavoretto, lavorettiSolo, lavorettoGruppo, pentito, mostra, jollyFasi, coppiaPronta }],
+  acquisti: [chiavi del listino], vantaggi: [id lavoretti riusciti], vantaggiPartecipanti: { [id]: [ladroId] },
+  confronto: null|{...}, bottino: null|{ carte, daScegliere, partecipanti },
+  colpo: { accesso, scasso, diversivo: [ids], guardie, riduzioniUsate, divaUsata, pianoRiservaUsato }, mazzetto: [...], bottinoFinale: null|bool,
+  esito: null|{ tipo, testo, titoloGG?, testoGG?, pentiti }, storico: [{ grado, lavorettoId?, partecipanti, esito, rilancio }], opzioni, tabelle: null|{...}, rng }
 ```
 
 `confronto`: `{ tipo: "lavoretto"|"fuga", grado?, round: 1|2|"allin", step: "flop"|"turn"|"river"|"esito"|"bottino", tavolo, partecipanti, attivi, decisioni, giocate: { [ladroId]|banda: [...] }, croupierMano, croupierGioca, esito, manoLadri, manoCroupier, ladyUsata, voti }`.
@@ -33,7 +35,7 @@ Stringhe `"<mazzo>:<valore><seme>"`: mazzo `b` (Banda) o `c` (Croupier); valore 
 | `coppiaGangster` | `ladro, valore ("2".."T"), semi: [2]` | setup |
 | `distribuisci` | — | setup → lavoretti |
 | `mostra` | `ladro, mostra` | sempre |
-| `lavorettoInizia` | `grado, partecipanti (1-2), descrizione?` | lavoretti |
+| `lavorettoInizia` | `grado, partecipanti (1-2), lavorettoId?, descrizione?` | lavoretti |
 | `decidi` | `ladro, scelta: "continua"|"ritira", carta?` | flop/turn |
 | `avanza` | — | GM: chi non ha deciso continua |
 | `gioca` | `ladro, carte` (lavoretto) · `carte` (fuga, 2 da qualsiasi mano) | river |
@@ -47,10 +49,13 @@ Stringhe `"<mazzo>:<valore><seme>"`: mazzo `b` (Banda) o `c` (Croupier); valore 
 | `annullaConfronto` | — | GM, lavoretto |
 | `faseFixer` / `faseColpo` / `faseFuga` | — | GM |
 | `compra` | `oggetto, carte, destinatario?, gratis?` | fixer |
+| `fixerVisibilita` | `oggetto, nascosto` | GM (sempre) |
 | `daiJolly` | `ladro, motivo?, forza?` | GM |
 | `accesso` | `tipo, carte` | colpo |
 | `diversivo` | `ladro, descrizione?` | colpo, dopo l'Accesso |
-| `scasso` | `tipo: professionale|tecnico|brutale|nessuno, carte` | colpo |
+| `usaDiva` | — | colpo (Vantaggio Diva Distratta) |
+| `scasso` | `tipo, carte` | colpo |
+| `pianoRiserva` | — | fuga al river (Fixer Piano di Riserva) |
 | `allIn` | — | fuga, dopo un Fallimento |
 
 ## Scelte interpretative
@@ -69,3 +74,6 @@ Dove il manuale non è esplicito:
 10. **All-in**: si rivelano subito 5 nuove Carte; il Croupier, che tiene il Mazzetto, pesca 2 Carte per ogni Pentito e ne sceglie 2.
 11. **Parità con la regola dei semi**: si confrontano i semi delle carte che formano la mano, dalla più importante.
 12. **Mazzo finito**: si rimescolano gli scarti.
+13. **Gangster (Asso nella manica)**: parte con la Coppia 2-10 scelta dal Mazzo della Banda e **non** pesca le 2 Carte iniziali (pesca 1 Carta solo se Ricercato; in 3 giocatori riceve anche 1 Jolly).
+14. **Gerarchia Poker (pag. 28)**: segue lo schema stampato nel manuale (`9 Scala reale > 8 Scala colore > 7 Poker > 6 Colore > 5 Full > 4 Scala > 3 Tris > 2 Doppia coppia > 1 Coppia > 0 Carta alta`).
+15. **Visibilità**: `mostra` parte da `true` per i giocatori (i compagni di Banda si vedono tra loro di default), mentre il Croupier non vede mai le mani né il Bottino dei giocatori assegnati.

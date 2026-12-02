@@ -27,7 +27,7 @@ function vere(v) {
   ].filter((c) => !isCoperta(c));
 }
 
-test("ogni giocatore vede solo la propria mano, mai i mazzi né la mano del Croupier", () => {
+test("ogni giocatore vede la propria mano e i compagni di default, mai i mazzi né la mano del Croupier", () => {
   let s = partita();
   s = apply(s, { type: "lavorettoInizia", grado: "esagerato", partecipanti: ["a"] }).state;
   s = apply(s, { type: "decidi", ladro: "a", scelta: "continua" }).state;
@@ -35,26 +35,31 @@ test("ogni giocatore vede solo la propria mano, mai i mazzi né la mano del Crou
   const va = vistaPer(s, { comandati: ["a"], banda: true });
   const manoB = s.ladri.find((l) => l.id === "b").mano;
   assert.deepEqual(va.ladri.find((l) => l.id === "a").mano, s.ladri.find((l) => l.id === "a").mano);
-  assert.ok(va.ladri.find((l) => l.id === "b").mano.every(isCoperta));
-  assert.equal(va.ladri.find((l) => l.id === "b").mano.length, manoB.length);
+  // Di default mostra è true: i compagni vedono la mano di B
+  assert.deepEqual(va.ladri.find((l) => l.id === "b").mano, manoB);
   assert.ok(va.mazzi.b.pesca.every(isCoperta) && va.mazzi.c.pesca.every(isCoperta));
   assert.ok(va.confronto.croupierMano.every(isCoperta));
   assert.equal(va.rng, 0);
-  // solo la propria mano, il tavolo e gli scarti
-  const permesse = new Set([...s.ladri.find((l) => l.id === "a").mano, ...s.confronto.tavolo]);
+  // Ma lo spettatore / vista pubblica (e il Croupier) NON vede le mani
+  const vPub = vistaPer(s, {});
+  assert.ok(vPub.ladri.every((l) => l.mano.every(isCoperta)));
+  const permesse = new Set([...s.ladri.flatMap((l) => l.mano), ...s.confronto.tavolo]);
   for (const c of vere(va)) assert.ok(permesse.has(c), `${c} non dovrebbe essere visibile`);
 });
 
-test("carte giocate coperte fino all'esito; Mostra alla Banda; Fuga; spettatore", () => {
+test("carte giocate coperte quando nascoste; Mostra alla Banda; Fuga; spettatore; Fixer nascosto", () => {
   let s = partita();
+  s = apply(s, { type: "mostra", ladro: "a", mostra: false }).state;
+  s = apply(s, { type: "mostra", ladro: "b", mostra: false }).state;
   s = apply(s, { type: "lavorettoInizia", grado: "banale", partecipanti: ["a", "b"] }).state;
   for (let i = 0; i < 2; i++) for (const id of ["a", "b"]) s = apply(s, { type: "decidi", ladro: id, scelta: "continua" }).state;
   s = apply(s, { type: "gioca", ladro: "a", carte: [s.ladri[0].mano[0]] }).state;
   const vb = vistaPer(s, { comandati: ["b"], banda: true });
   assert.ok(vb.confronto.giocate.a.every(isCoperta));
+  assert.ok(vb.ladri[0].mano.every(isCoperta));
   const va = vistaPer(s, { comandati: ["a"], banda: true });
   assert.ok(!va.confronto.giocate.a.some(isCoperta));
-  // mostra
+  // mostra = true
   const m = structuredClone(s);
   m.ladri[1].mostra = true;
   assert.ok(!vistaPer(m, { comandati: ["a"], banda: true }).ladri[1].mano.some(isCoperta));
@@ -64,6 +69,11 @@ test("carte giocate coperte fino all'esito; Mostra alla Banda; Fuga; spettatore"
   f.fase = "fuga";
   assert.ok(!vistaPer(f, { comandati: ["a"], banda: true }).ladri[1].mano.some(isCoperta));
   assert.ok(vistaPer(f, {}).ladri.every((l) => l.mano.every(isCoperta)));
+  // Fixer nascosto non visibile nella vista giocatore
+  const fx = apply(s, { type: "fixerVisibilita", oggetto: "fumogeni", nascosto: true }).state;
+  const vFx = vistaPer(fx, { comandati: ["a"], banda: true });
+  assert.equal(vFx.tabelle.listino.fumogeni, undefined);
+  assert.ok(vFx.tabelle.listino.attrezzi);
 });
 
 test("il Mazzo della Banda si vede solo per scegliere il Bottino", () => {

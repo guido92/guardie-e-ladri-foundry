@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { migliorMano, confronta, formaCombinazione, trovaCombinazione, mescola, mazzo, migliorCoppia } from "../module/core/carte.mjs";
-import { guardieAccesso, guardieScasso, costoScasso } from "../module/core/regole.mjs";
+import { guardieAccesso, guardieScasso, costoScasso, SCHEMA_POKER } from "../module/core/regole.mjs";
 
 const nome = (ids) => migliorMano(ids).nome;
 
@@ -14,6 +14,20 @@ test("categorie di base", () => {
   assert.equal(nome(["b:KC", "b:KQ", "b:KF", "b:2P", "b:2C", "b:3Q", "b:AF"]), "Full");
   assert.equal(nome(["b:9C", "b:9Q", "b:9F", "b:9P", "b:2C", "b:3Q", "b:AF"]), "Poker");
   assert.equal(nome(["b:9C", "b:TC", "b:JC", "b:QC", "b:KC", "b:3Q", "b:AF"]), "Scala colore");
+  assert.equal(nome(["b:TC", "b:JC", "b:QC", "b:KC", "b:AC", "b:3Q", "b:2F"]), "Scala reale");
+});
+
+test("ordine Poker stampato a pag. 28: Colore > Full e Scala reale > Scala colore", () => {
+  const colore = migliorMano(["b:KC", "b:8C", "b:6C", "b:4C", "b:2C"]);
+  const full = migliorMano(["c:AC", "c:AP", "c:AQ", "c:KF", "c:KC"]);
+  assert.ok(confronta(colore, full) > 0);
+  const reale = migliorMano(["b:TC", "b:JC", "b:QC", "b:KC", "b:AC"]);
+  const scColore = migliorMano(["c:9P", "c:TP", "c:JP", "c:QP", "c:KP"]);
+  assert.ok(confronta(reale, scColore) > 0);
+  assert.equal(SCHEMA_POKER.length, 10);
+  for (const r of SCHEMA_POKER) {
+    assert.equal(migliorMano(r.carte).categoria, r.rango, r.nome);
+  }
 });
 
 test("carte identiche da mazzi diversi non fanno coppia", () => {

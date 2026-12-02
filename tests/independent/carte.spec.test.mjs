@@ -35,22 +35,24 @@ describe('Categorie del Poker (regole del Texas hold\'em, pag. 24)', () => {
   test('full', () => assert.equal(cat(['b:2C', 'b:2Q', 'b:2F', 'b:9P', 'b:9C']), 'Full'));
   test('poker', () => assert.equal(cat(['b:2C', 'b:2Q', 'b:2F', 'b:2P', 'b:9C']), 'Poker'));
   test('scala colore', () => assert.equal(cat(['b:5C', 'b:6C', 'b:7C', 'b:8C', 'b:9C']), 'Scala colore'));
+  test('scala reale', () => assert.equal(cat(['b:TC', 'b:JC', 'b:QC', 'b:KC', 'b:AC']), 'Scala reale'));
   test('la migliore mano di 5 su 7 carte', () => {
     assert.equal(cat(['b:2C', 'b:7Q', 'b:7F', 'b:KP', 'b:KC', 'b:KQ', 'b:4F']), 'Full');
     // colore (2-3-4-5-9 di cuori) batte la scala 2-6
     assert.equal(cat(['b:2C', 'b:3C', 'b:4C', 'b:5C', 'b:9C', 'b:6Q', 'b:AF']), 'Colore');
   });
-  test('ordine delle categorie', () => {
+  test('ordine delle categorie (schema stampato a pag. 28: Colore > Full, Scala reale massima)', () => {
     const mani = [
       ['b:2C', 'b:5Q', 'b:9F', 'b:JP', 'b:KC'],
       ['b:2C', 'b:2Q', 'b:9F', 'b:JP', 'b:KC'],
       ['b:2C', 'b:2Q', 'b:9F', 'b:9P', 'b:KC'],
       ['b:2C', 'b:2Q', 'b:2F', 'b:9P', 'b:KC'],
       ['b:5C', 'b:6Q', 'b:7F', 'b:8P', 'b:9C'],
-      ['b:2C', 'b:5C', 'b:9C', 'b:JC', 'b:KC'],
       ['b:2C', 'b:2Q', 'b:2F', 'b:9P', 'b:9C'],
+      ['b:2C', 'b:5C', 'b:9C', 'b:JC', 'b:KC'],
       ['b:2C', 'b:2Q', 'b:2F', 'b:2P', 'b:9C'],
       ['b:5C', 'b:6C', 'b:7C', 'b:8C', 'b:9C'],
+      ['b:TC', 'b:JC', 'b:QC', 'b:KC', 'b:AC'],
     ];
     for (let i = 1; i < mani.length; i++) {
       assert.ok(vince(mani[i], mani[i - 1]) > 0, `${cat(mani[i])} batte ${cat(mani[i - 1])}`);
@@ -184,9 +186,10 @@ describe('Confronti delicati', () => {
   test('il Jolly sceglie il valore migliore: J-Q-K-10 + Jolly = scala all\'asso', () => {
     assert.ok(vince(['j:1', 'b:TC', 'b:JQ', 'b:QF', 'b:KP'], ['c:9C', 'c:TQ', 'c:JF', 'c:QP', 'c:KC']) > 0);
   });
-  test('il Jolly completa una scala colore', () => {
+  test('il Jolly completa una scala colore e una scala reale', () => {
     assert.equal(cat(['j:1', 'b:2C', 'b:3C', 'b:4C', 'b:5C']), 'Scala colore');
-    assert.equal(cat(['j:1', 'j:2', 'b:AC', 'b:KC', 'b:QC']), 'Scala colore');
+    assert.equal(cat(['j:1', 'j:2', 'b:6C', 'b:8C', 'b:TC']), 'Scala colore');
+    assert.equal(cat(['j:1', 'j:2', 'b:AC', 'b:KC', 'b:QC']), 'Scala reale');
   });
   test('7 carte con Jolly: sceglie la combinazione migliore', () => {
     assert.equal(cat(['j:1', 'b:9C', 'b:9Q', 'b:2F', 'b:5P', 'b:JC', 'b:KQ']), 'Tris');
