@@ -1,6 +1,7 @@
 /** Guida: come si usa il Tavolo, regole in sintesi, sicurezza e crediti. */
 import { arte, ritratto } from "../data/arte.mjs";
-import { CLASSI, GRADI, LISTINO } from "../core/regole.mjs";
+import { CLASSI, GRADI, LISTINO, SCHEMA_POKER, VALORE_CARTE_POKER } from "../core/regole.mjs";
+import { cartaHTML } from "./carte-html.mjs";
 
 const { ApplicationV2 } = foundry.applications.api;
 
@@ -8,6 +9,7 @@ const PAGINE = [
   ["intro", "Benvenuti"],
   ["tavolo", "Il Tavolo"],
   ["regole", "Regole in breve"],
+  ["poker", "Poker"],
   ["classi", "Le Classi"],
   ["sicurezza", "Sicurezza"],
   ["crediti", "Crediti"],
@@ -66,6 +68,32 @@ function regole() {
     <p>Il Mazzetto riceve 1 Carta per Ladro (meno, con l'Auto da corsa). Se resta con meno di 2 Carte la Banda scappa; se è la Banda ad averne meno di 2, finisce in gattabuia. Altrimenti Confronto con tutte le mani unite: al flop chi si pente si consegna (sconto di pena) e fa perdere una Carta alla Banda. Dopo un Fallimento, l'<strong>All-in</strong> opzionale: si rinuncia al Bottino per giocarsi la libertà.</p>`;
 }
 
+function poker() {
+  const righe = SCHEMA_POKER.map((row) => {
+    const carte = row.carte
+      .map((c, idx) => cartaHTML(c, { mini: true, extra: idx >= row.attive ? ' data-kicker="1"' : "" }))
+      .join("");
+    return `<div class="gl-g-poker-card">
+      <div class="gl-g-poker-head"><span class="gl-g-poker-num">${row.rango}</span><strong>${row.nome}</strong></div>
+      <div class="gl-carte gl-g-poker-hand">${carte}</div>
+      <p class="gl-g-mini">${row.descrizione}</p>
+    </div>`;
+  }).join("");
+  const valori = VALORE_CARTE_POKER.ordine
+    .map((v, i) => `<span class="gl-g-val ${["J", "Q", "K"].includes(v) ? "is-figura" : v === "A" ? "is-asso" : ""}" title="${i + 2}">${v}</span>`)
+    .join('<span class="gl-g-sep">&lt;</span>');
+  return `
+    <h2 class="gl-g-banner">Combinazioni del Poker (pag. 28)</h2>
+    <p>Per avere Successo, il valore delle Carte rivelate dai Ladri deve superare quello del Croupier seguendo lo schema ufficiale del manuale (dal <strong>9</strong> allo <strong>0</strong>; in caso di pareggio vince il Croupier).</p>
+    <div class="gl-g-poker-grid">${righe}</div>
+    <h2 class="gl-g-banner">Valore delle Carte</h2>
+    <div class="gl-g-valori">${valori}</div>
+    <p>${VALORE_CARTE_POKER.figure}</p>
+    <p>${VALORE_CARTE_POKER.semi}</p>
+    <h2 class="gl-g-banner">Note sul Confronto (pag. 38)</h2>
+    <ul>${VALORE_CARTE_POKER.note.map((n) => `<li>${n}</li>`).join("")}</ul>`;
+}
+
 function classi() {
   return Object.entries(CLASSI)
     .map(
@@ -106,7 +134,7 @@ function crediti() {
     </div>`;
 }
 
-const RENDER = { intro, tavolo, regole, classi, sicurezza, crediti };
+const RENDER = { intro, tavolo, regole, poker, classi, sicurezza, crediti };
 
 export class GLGuida extends ApplicationV2 {
   static instance = null;

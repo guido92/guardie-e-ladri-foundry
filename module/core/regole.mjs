@@ -92,3 +92,88 @@ export function guardieScasso(tipo, { nLadri, nRicercati, intellettuale }) {
 
 /** Carte del Croupier per ogni Guardia Allertata. */
 export const CARTE_PER_GUARDIA = 3;
+
+/** Schema delle combinazioni del Poker come stampato a pag. 28 del manuale (dal 9 allo 0). */
+export const SCHEMA_POKER = [
+  {
+    rango: 9,
+    nome: "Scala Reale",
+    carte: ["b:TC", "b:JC", "b:QC", "b:KC", "b:AC"],
+    attive: 5,
+    descrizione: "10, J, Q, K e Asso dello stesso seme.",
+  },
+  {
+    rango: 8,
+    nome: "Scala Colore",
+    carte: ["b:6F", "b:7F", "b:8F", "b:9F", "b:TF"],
+    attive: 5,
+    descrizione: "5 Carte consecutive dello stesso seme.",
+  },
+  {
+    rango: 7,
+    nome: "Poker",
+    carte: ["b:QP", "b:QC", "b:QQ", "b:QF", "b:5P"],
+    attive: 4,
+    descrizione: "4 Carte dello stesso valore.",
+  },
+  {
+    rango: 6,
+    nome: "Colore",
+    carte: ["b:KC", "b:8C", "b:6C", "b:4C", "b:2C"],
+    attive: 5,
+    descrizione: "5 Carte dello stesso seme (nello schema del manuale batte il Full).",
+  },
+  {
+    rango: 5,
+    nome: "Full",
+    carte: ["b:AC", "b:AP", "b:AQ", "b:KF", "b:KC"],
+    attive: 5,
+    descrizione: "1 Tris e 1 Coppia.",
+  },
+  {
+    rango: 4,
+    nome: "Scala",
+    carte: ["b:4Q", "b:5P", "b:6C", "b:7F", "b:8Q"],
+    attive: 5,
+    descrizione: "5 Carte consecutive di semi diversi (anche A-2-3-4-5 come scala minima).",
+  },
+  {
+    rango: 3,
+    nome: "Tris",
+    carte: ["b:QP", "b:QC", "b:QF", "b:2F", "b:7Q"],
+    attive: 3,
+    descrizione: "3 Carte dello stesso valore.",
+  },
+  {
+    rango: 2,
+    nome: "Doppia Coppia",
+    carte: ["b:JP", "b:JC", "b:9P", "b:9Q", "b:5P"],
+    attive: 4,
+    descrizione: "2 Coppie di valori diversi.",
+  },
+  {
+    rango: 1,
+    nome: "Coppia",
+    carte: ["b:KC", "b:KP", "b:9F", "b:8Q", "b:4F"],
+    attive: 2,
+    descrizione: "2 Carte dello stesso valore.",
+  },
+  {
+    rango: 0,
+    nome: "Carta Alta",
+    carte: ["b:AC", "b:QF", "b:6Q", "b:4P", "b:2C"],
+    attive: 1,
+    descrizione: "Nessuna combinazione: vince la Carta più alta.",
+  },
+];
+
+/** Valore crescente delle Carte e note sul Confronto (manuale pag. 28 e 38). */
+export const VALORE_CARTE_POKER = {
+  ordine: ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"],
+  figure: "Le Figure sono J, Q e K (l'Asso vale più del K nei Confronti, ma non è una Figura per i pagamenti).",
+  semi: "Regola opzionale «Come Quando Fuori Piove»: ♥ Cuori > ♦ Quadri > ♣ Fiori > ♠ Picche.",
+  note: [
+    "In caso di parità nel valore delle Carte giocate dalla Banda e dal Croupier vince il Croupier, salvo l'uso della regola opzionale «Come Quando Fuori Piove».",
+    "Non è possibile associare 2 Carte dello stesso seme e valore provenienti dai due Mazzi (esempio: due Jack di Quadri non formano una Coppia).",
+  ],
+};

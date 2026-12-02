@@ -363,7 +363,7 @@ export class GLTavolo extends ApplicationV2 {
     const selez = this.sel.size
       ? `<div class="gl-selezione">Selezionate: ${[...this.sel].map(etichetta).join(", ")} <a data-action="cmd" data-cmd="deseleziona">annulla</a>${this.#suggerimentoMano(st)}</div>`
       : `<div class="gl-selezione gl-vuoto">Clicca le Carte per selezionarle.</div>`;
-    return `<h3 class="gl-h3">La Banda <a class="gl-guida-link" data-action="cmd" data-cmd="guida" title="Guida, regole e crediti"><i class="fa-solid fa-book-open"></i></a></h3>${selez}${righe}`;
+    return `<h3 class="gl-h3">La Banda <span class="gl-h3-links"><a class="gl-guida-link" data-action="cmd" data-cmd="guidaPoker" title="Regole del Poker: combinazioni e valore carte"><i class="fa-solid fa-diamond"></i> Poker</a><a class="gl-guida-link" data-action="cmd" data-cmd="guida" title="Guida, regole e crediti"><i class="fa-solid fa-book-open"></i></a></span></h3>${selez}${righe}`;
   }
 
   #suggerimentoMano(st) {
@@ -629,6 +629,8 @@ export class GLTavolo extends ApplicationV2 {
         return this.render();
       case "guida":
         return GLGuida.open();
+      case "guidaPoker":
+        return GLGuida.open("poker");
       case "deseleziona":
         this.sel.clear();
         return this.render();

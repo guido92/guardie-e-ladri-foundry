@@ -24,10 +24,11 @@ export const CATEGORIE = [
   "Doppia coppia",
   "Tris",
   "Scala",
-  "Colore",
   "Full",
+  "Colore",
   "Poker",
   "Scala colore",
+  "Scala reale",
 ];
 
 export function isJolly(id) {
@@ -101,10 +102,11 @@ function valuta5(cs) {
     const peso = new Map(gruppi.map(([v, n], i) => [v, i]));
     return [...cs].sort((a, b) => (prima ? 0 : peso.get(a.v) - peso.get(b.v)) || b.v - a.v);
   };
+  if (alta === 14 && colore) return { punti: [9, 14], carte: ordinaScala(cs, alta) };
   if (alta && colore) return { punti: [8, alta], carte: ordinaScala(cs, alta) };
   if (gruppi[0][1] === 4) return { punti: [7, gruppi[0][0], gruppi[1][0]], carte: ordina() };
-  if (gruppi[0][1] === 3 && gruppi[1][1] === 2) return { punti: [6, gruppi[0][0], gruppi[1][0]], carte: ordina() };
-  if (colore) return { punti: [5, ...valori], carte: ordina(true) };
+  if (colore) return { punti: [6, ...valori], carte: ordina(true) };
+  if (gruppi[0][1] === 3 && gruppi[1][1] === 2) return { punti: [5, gruppi[0][0], gruppi[1][0]], carte: ordina() };
   if (alta) return { punti: [4, alta], carte: ordinaScala(cs, alta) };
   if (gruppi[0][1] === 3) return { punti: [3, gruppi[0][0], ...gruppi.slice(1).map((g) => g[0])], carte: ordina() };
   if (gruppi[0][1] === 2 && gruppi[1][1] === 2)

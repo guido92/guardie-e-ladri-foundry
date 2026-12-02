@@ -255,8 +255,23 @@
 .gl-h3 { font-family: "Modesto Condensed", sans-serif; font-size: 18px; color: #fff; border-bottom: 3px solid #c8211e; }
 .gl-box h3, .gl-box h4 { font-family: "Modesto Condensed", sans-serif; font-size: 18px; letter-spacing: 0.03em; color: #ff6b5e; }
 .gl-guida-link { float: right; color: #ff6b5e; }
+.gl-h3-links { float: right; display: inline-flex; gap: 8px; align-items: center; font-size: 12px; text-transform: none; }
+.gl-h3-links .gl-guida-link { float: none; }
 .gl-seme { background: #f4f1ea; color: #111; border-radius: 4px; padding: 0 6px; font-size: 16px; }
 .gl-seme-rosso { color: #c0392b; }
 .gl-tavolo select.gl-auto { width: auto; flex: 0 0 auto; }
 .gl-ladro-head img { object-fit: cover; object-position: top; background: #ddd; }
 .gl-hero-intro p { margin: 10px 0 8px; }
+
+/* ---- Schema Poker nella Guida ---- */
+.gl-g-poker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.gl-g-poker-card { background: rgba(255, 255, 255, 0.72); border: 2px solid #111; border-radius: 6px; padding: 8px 10px; box-shadow: 3px 3px 0 #c8211e; }
+.gl-g-poker-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 15px; }
+.gl-g-poker-num { width: 24px; height: 24px; border-radius: 50%; background: #111; color: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+.gl-g-poker-hand { gap: 4px; margin-bottom: 4px; }
+.gl-g-poker-hand .gl-carta[data-kicker="1"] { opacity: 0.42; }
+.gl-g-valori { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 8px; background: rgba(255, 255, 255, 0.75); padding: 8px 10px; border: 2px solid #111; }
+.gl-g-val { min-width: 26px; text-align: center; font-weight: 800; padding: 2px 5px; border-radius: 4px; background: #fff; border: 1px solid #999; }
+.gl-g-val.is-figura { background: #111; color: #fff; border-color: #111; }
+.gl-g-val.is-asso { background: #c8211e; color: #fff; border-color: #c8211e; }
+.gl-g-sep { font-weight: 700; opacity: 0.5; }
