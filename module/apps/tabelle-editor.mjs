@@ -133,12 +133,15 @@ export class GLTabelleEditor extends ApplicationV2 {
       for (const k of Object.keys(this.bozza.accessi)) {
         const v = this.bozza.accessi[k];
         const c1 = val(`[name="acc-c1-${k}"]`);
+        const req = val(`[name="acc-req-${k}"]`);
+        const reqCambiato = req !== undefined && req !== (v.richiede ?? "");
         this.bozza.accessi[k] = {
           ...v,
           nome: val(`[name="acc-nome-${k}"]`) ?? v.nome,
           costo: c1 !== undefined ? (c1 ? [c1] : []) : v.costo,
           costoTesto: "",
-          richiede: val(`[name="acc-req-${k}"]`) ?? v.richiede,
+          richiede: req !== undefined ? (req || null) : v.richiede,
+          richiedeEffetto: reqCambiato ? null : v.richiedeEffetto,
           guardieTipo: val(`[name="acc-gt-${k}"]`) ?? v.guardieTipo,
           guardieVal: Number(val(`[name="acc-gv-${k}"]`) ?? v.guardieVal ?? 0),
         };
@@ -147,13 +150,16 @@ export class GLTabelleEditor extends ApplicationV2 {
         const v = this.bozza.scassi[k];
         const c1 = val(`[name="sca-c1-${k}"]`);
         const ci = val(`[name="sca-ci-${k}"]`);
+        const req = val(`[name="sca-req-${k}"]`);
+        const reqCambiato = req !== undefined && req !== (v.richiede ?? "");
         this.bozza.scassi[k] = {
           ...v,
           nome: val(`[name="sca-nome-${k}"]`) ?? v.nome,
           costo: c1 !== undefined ? (c1 ? [c1] : []) : v.costo,
           costoIntellettuale: ci !== undefined ? (ci ? [c1, ci].filter(Boolean) : null) : v.costoIntellettuale,
           costoTesto: "",
-          richiede: val(`[name="sca-req-${k}"]`) ?? v.richiede,
+          richiede: req !== undefined ? (req || null) : v.richiede,
+          richiedeEffetto: reqCambiato ? null : v.richiedeEffetto,
           guardieTipo: val(`[name="sca-gt-${k}"]`) ?? v.guardieTipo,
           guardieVal: Number(val(`[name="sca-gv-${k}"]`) ?? v.guardieVal ?? 0),
           dimezzaIntellettuale: this.element.querySelector(`[name="sca-di-${k}"]`) ? chk(`[name="sca-di-${k}"]`) : v.dimezzaIntellettuale,

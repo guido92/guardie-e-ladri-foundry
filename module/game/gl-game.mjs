@@ -61,7 +61,6 @@ const SOLO_GM = new Set([
   "faseFuga",
   "daiJolly",
   "fixerVisibilita",
-  "usaDiva",
 ]);
 
 /** Azioni che riguardano un Ladro preciso: le manda chi lo controlla. */
@@ -109,6 +108,7 @@ function allowed(action, st, user) {
       return carteUsabili(user, st, action.carte);
     case "allIn":
     case "pianoRiserva":
+    case "usaDiva":
       return true;
     default:
       return false;

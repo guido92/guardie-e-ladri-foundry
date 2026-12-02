@@ -669,9 +669,9 @@ export class GLTavolo extends ApplicationV2 {
       const divaAttiva = beneficiAttivi(t, st.acquisti, st.vantaggi).has("diversivoExtra2") && !st.colpo.divaUsata && st.mazzetto.length;
       if ((st.colpo.guardie && st.mazzetto.length) || divaAttiva) {
         const dv = st.colpo.guardie && st.mazzetto.length ? miei.filter((l) => !st.colpo.diversivo.includes(l.id) && l.mano.length) : [];
-        if (dv.length || (divaAttiva && gm)) {
+        if (dv.length || (divaAttiva && seduto)) {
           const perLadro = st.opzioni.greatGambit ? "1 Carta" : `${st.colpo.guardie} Carte`;
-          out.push(`<div class="gl-box"><h4>Il Diversivo</h4><p class="gl-hint">Ogni Ladro può sacrificare una Carta (scelta a caso dal Croupier) per far scartare ${perLadro} dal Mazzetto delle Guardie.</p><div class="gl-row">${dv.map((l) => this.#btn("diversivo", `Diversivo di ${esc(l.nome)}`, { dati: { ladro: l.id }, icon: "smog" })).join("")}${divaAttiva && gm ? this.#btn("usaDiva", "La Diva Distratta (-2 Carte extra)", { icon: "music", cls: "gl-primary" }) : ""}</div></div>`);
+          out.push(`<div class="gl-box"><h4>Il Diversivo</h4><p class="gl-hint">Ogni Ladro può sacrificare una Carta (scelta a caso dal Croupier) per far scartare ${perLadro} dal Mazzetto delle Guardie.</p><div class="gl-row">${dv.map((l) => this.#btn("diversivo", `Diversivo di ${esc(l.nome)}`, { dati: { ladro: l.id }, icon: "smog" })).join("")}${divaAttiva && seduto ? this.#btn("usaDiva", "La Diva Distratta (-2 Carte extra)", { icon: "music", cls: "gl-primary" }) : ""}</div></div>`);
         }
       }
       const righe = Object.entries(t.scassi)
@@ -730,7 +730,7 @@ export class GLTavolo extends ApplicationV2 {
         });
         const chk = (n) => !!this.element.querySelector(`[name="${n}"]`)?.checked;
         const presetId = val("tabellePreset") || "base";
-        const greatGambit = chk("opt-gg") || presetId === "great-gambit";
+        const greatGambit = presetId === "great-gambit";
         let tabelle = null;
         if (presetId === "great-gambit") tabelle = presetGreatGambit();
         else if (presetId !== "base") tabelle = GLTabelleEditor.elenco().find((p) => p.id === presetId) ?? null;
